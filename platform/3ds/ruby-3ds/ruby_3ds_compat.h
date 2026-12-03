@@ -5,10 +5,14 @@
 #define RUBY_3DS_COMPAT_H
 
 #include <sys/types.h>
+#include <stddef.h>
 
 #ifdef __cplusplus
 extern "C" {
 #endif
+
+/* Présent dans newlib mais déclaré seulement avec _GNU_SOURCE. */
+void *memrchr(const void *s, int c, size_t n);
 
 /* Pas de processus fils sur 3DS : waitpid échoue toujours (ECHILD). */
 pid_t waitpid(pid_t pid, int *status, int options);
