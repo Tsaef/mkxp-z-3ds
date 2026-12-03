@@ -60,3 +60,74 @@ int setmode(int fd, int mode)
 	(void)fd; (void)mode;
 	return 0;
 }
+
+/* ------------------------------------------------------------------------
+ * Utilisateurs / permissions : une seule identité (root) sur 3DS.
+ * ---------------------------------------------------------------------- */
+#include <pwd.h>
+#include <stdio.h>
+#include <sys/resource.h>
+#include <sys/stat.h>
+#include <unistd.h>
+
+uid_t getuid(void)  { return 0; }
+uid_t geteuid(void) { return 0; }
+gid_t getgid(void)  { return 0; }
+gid_t getegid(void) { return 0; }
+
+int chown(const char *path, uid_t owner, gid_t group)
+{
+	(void)path; (void)owner; (void)group;
+	return 0;
+}
+
+mode_t umask(mode_t mask)
+{
+	static mode_t current = 022;
+	mode_t old = current;
+	current = mask & 0777;
+	return old;
+}
+
+struct passwd *getpwnam(const char *name) { (void)name; return NULL; }
+struct passwd *getpwuid(uid_t uid)        { (void)uid;  return NULL; }
+void endpwent(void) {}
+
+/* Les temps CPU ne sont pas suivis : GC.stat affichera 0. */
+int getrusage(int who, struct rusage *usage)
+{
+	(void)who;
+	memset(usage, 0, sizeof(*usage));
+	return 0;
+}
+
+/* ------------------------------------------------------------------------
+ * Processus et tubes : inexistants sur 3DS.
+ * ---------------------------------------------------------------------- */
+int pipe(int fds[2])
+{
+	(void)fds;
+	errno = ENOSYS;
+	return -1;
+}
+
+FILE *popen(const char *cmd, const char *mode)
+{
+	(void)cmd; (void)mode;
+	errno = ENOSYS;
+	return NULL;
+}
+
+int pclose(FILE *f)
+{
+	(void)f;
+	errno = ECHILD;
+	return -1;
+}
+
+int execle(const char *path, const char *arg, ...)
+{
+	(void)path; (void)arg;
+	errno = ENOSYS;
+	return -1;
+}

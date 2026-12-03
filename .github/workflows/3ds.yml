@@ -49,6 +49,8 @@ jobs:
             [ -f "$p" ] || continue
             f=$(basename "$p")
             body=$(grep -E "error:|Error [0-9]|undefined reference|multiple definition" "$p" | sed -E 's|/__w/[^ ]*/||g' | sort -u | head -60 || true)
+            syms=$(grep -o "undefined reference to \`[^']*'" "$p" | sort -u | sed "s/undefined reference to //" | tr '\n' ' ' || true)
+            [ -n "$syms" ] && body="SYMBOLES MANQUANTS: $syms"
             [ -n "$body" ] || body=$(tail -30 "$p")
             body="${body//'%'/'%25'}"; body="${body//$'\n'/'%0A'}"; body="${body//$'\r'/'%0D'}"
             echo "::error title=$f::$body"
