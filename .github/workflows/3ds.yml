@@ -16,8 +16,43 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Build
-        run: make -C platform/3ds -j"$(nproc)"
+      - name: Host tools
+        run: |
+          apt-get update -q
+          apt-get install -y -q --no-install-recommends ruby autoconf automake bison git ca-certificates
+
+      - name: Cache Ruby 3DS
+        id: ruby-cache
+        uses: actions/cache@v4
+        with:
+          path: platform/3ds/build/ruby/install
+          key: ruby-3ds-${{ hashFiles('platform/3ds/scripts/build-ruby.sh', 'platform/3ds/patches/ruby/**', 'platform/3ds/ruby-3ds/ruby_3ds_compat.h', 'platform/3ds/ruby-3ds/include/**') }}
+
+      - name: Build Ruby
+        if: steps.ruby-cache.outputs.cache-hit != 'true'
+        shell: bash
+        run: platform/3ds/scripts/build-ruby.sh "$GITHUB_WORKSPACE/platform/3ds/build/ruby"
+
+      - name: Build app
+        shell: bash
+        run: |
+          set -o pipefail
+          make -C platform/3ds 2>&1 | tee "$GITHUB_WORKSPACE/app.log"
+
+      # Remonte la fin des logs en annotations : lisibles via l'API publique des check-runs.
+      - name: Report failure
+        if: failure()
+        shell: bash
+        run: |
+          W="$GITHUB_WORKSPACE"
+          for p in "$W/platform/3ds/build/ruby/configure.log" "$W/platform/3ds/build/ruby/make.log" "$W/app.log"; do
+            [ -f "$p" ] || continue
+            f=$(basename "$p")
+            body=$(grep -E "error:|Error [0-9]|undefined reference|multiple definition" "$p" | sed -E 's|/__w/[^ ]*/||g' | sort -u | head -60 || true)
+            [ -n "$body" ] || body=$(tail -30 "$p")
+            body="${body//'%'/'%25'}"; body="${body//$'\n'/'%0A'}"; body="${body//$'\r'/'%0D'}"
+            echo "::error title=$f::$body"
+          done
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
@@ -25,43 +60,3 @@ jobs:
           name: mkxp-z-3ds-${{ github.sha }}
           path: platform/3ds/mkxp-z-3ds.3dsx
           if-no-files-found: error
-
-  build-ruby:
-    name: Cross-compile Ruby 3.1
-    runs-on: ubuntu-latest
-    container: devkitpro/devkitarm:latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Host tools
-        run: |
-          apt-get update -q
-          apt-get install -y -q --no-install-recommends ruby autoconf automake bison git ca-certificates
-
-      - name: Build Ruby
-        shell: bash
-        run: platform/3ds/scripts/build-ruby.sh "$GITHUB_WORKSPACE/ruby-work"
-
-      # Remonte la fin des logs en annotations : lisibles via l'API publique des check-runs.
-      - name: Report failure
-        if: failure()
-        shell: bash
-        run: |
-          for f in configure.log make.log src/config.log build/config.log; do
-            p="$GITHUB_WORKSPACE/ruby-work/$f"
-            [ -f "$p" ] || continue
-            if [ "$f" = make.log ]; then body=$(grep -E "error:|Error [0-9]" "$p" | sed 's|/__w/mkxp-z-3ds/mkxp-z-3ds/ruby-work/||g' | sort -u | head -60 || true); else body=$(grep -n -i -E "error|undefined|cannot|not found|fatal" "$p" | tail -15 || true); fi
-            [ -n "$body" ] || body=$(tail -40 "$p")
-            body="${body//'%'/'%25'}"; body="${body//$'\n'/'%0A'}"; body="${body//$'\r'/'%0D'}"
-            echo "::error title=$f::$body"
-            tailb=$(tail -25 "$p"); tailb="${tailb//'%'/'%25'}"; tailb="${tailb//$'\n'/'%0A'}"
-            echo "::error title=$f (tail)::$tailb"
-          done
-
-      - name: Upload Ruby
-        if: success()
-        uses: actions/upload-artifact@v4
-        with:
-          name: ruby-3ds-${{ github.sha }}
-          path: ruby-work/install

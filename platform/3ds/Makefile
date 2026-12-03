@@ -17,18 +17,24 @@ APP_DESCRIPTION := RPG Maker XP/VX/Ace runner (WIP)
 APP_AUTHOR      := Tsaef
 
 LIBCTRU         ?= $(DEVKITPRO)/libctru
+# Ruby cross-compilé par scripts/build-ruby.sh (dossier install/)
+RUBY_DIR        ?= build/ruby/install
 TOOLS           := $(DEVKITPRO)/tools/bin
 
 ARCH     := -march=armv6k -mtune=mpcore -mfloat-abi=hard -mtp=soft
-CFLAGS   := -g -Wall -O2 -mword-relocations -ffunction-sections $(ARCH) \
-            -D__3DS__ -I$(LIBCTRU)/include
-CXXFLAGS := $(CFLAGS) -fno-rtti -fno-exceptions -std=gnu++17
+CFLAGS   := -g -Wall -O2 -std=gnu11 -mword-relocations -ffunction-sections $(ARCH) \
+            -D__3DS__ -Iruby-3ds/include -I$(RUBY_DIR)/include -I$(RUBY_DIR)/include/arm-eabi \
+            -I$(LIBCTRU)/include
+CXXFLAGS := $(filter-out -std=gnu11,$(CFLAGS)) -fno-rtti -fno-exceptions -std=gnu++17
 LDFLAGS  := -specs=3dsx.specs -g $(ARCH) -Wl,-Map,$(BUILD)/$(TARGET).map
-LIBS     := -L$(LIBCTRU)/lib -lctru -lm
+RUBY_LIBS := $(RUBY_DIR)/lib/libruby-static.a $(wildcard $(RUBY_DIR)/lib/libenc.a $(RUBY_DIR)/lib/libtrans.a)
+LIBS     := -Wl,--start-group $(RUBY_LIBS) -L$(LIBCTRU)/lib -lctru -lm -Wl,--end-group
 
-CFILES   := $(wildcard $(SOURCES)/*.c)
+CFILES   := $(wildcard $(SOURCES)/*.c) ruby-3ds/ruby_3ds_compat.c
 CPPFILES := $(wildcard $(SOURCES)/*.cpp)
-OBJS     := $(CFILES:$(SOURCES)/%.c=$(BUILD)/%.o) $(CPPFILES:$(SOURCES)/%.cpp=$(BUILD)/%.o)
+OBJS     := $(patsubst %.c,$(BUILD)/%.o,$(notdir $(CFILES))) $(patsubst %.cpp,$(BUILD)/%.o,$(notdir $(CPPFILES)))
+vpath %.c $(SOURCES) ruby-3ds
+vpath %.cpp $(SOURCES)
 
 .PHONY: all clean
 
@@ -37,10 +43,10 @@ all: $(TARGET).3dsx
 $(BUILD):
 	@mkdir -p $@
 
-$(BUILD)/%.o: $(SOURCES)/%.c | $(BUILD)
+$(BUILD)/%.o: %.c | $(BUILD)
 	$(CC) $(CFLAGS) -c $< -o $@
 
-$(BUILD)/%.o: $(SOURCES)/%.cpp | $(BUILD)
+$(BUILD)/%.o: %.cpp | $(BUILD)
 	$(CXX) $(CXXFLAGS) -c $< -o $@
 
 $(BUILD)/$(TARGET).elf: $(OBJS)
@@ -54,4 +60,4 @@ $(TARGET).3dsx: $(BUILD)/$(TARGET).elf $(BUILD)/$(TARGET).smdh
 	$(TOOLS)/3dsxtool $< $@ --smdh=$(BUILD)/$(TARGET).smdh
 
 clean:
-	rm -rf $(BUILD) $(TARGET).3dsx
+	rm -f $(BUILD)/*.o $(BUILD)/*.elf $(BUILD)/*.map $(BUILD)/*.smdh $(TARGET).3dsx
