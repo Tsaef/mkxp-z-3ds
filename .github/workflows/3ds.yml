@@ -51,7 +51,7 @@ jobs:
           for f in configure.log make.log src/config.log build/config.log; do
             p="$GITHUB_WORKSPACE/ruby-work/$f"
             [ -f "$p" ] || continue
-            body=$(grep -n -i -E "error|undefined|cannot|not found|fatal" "$p" | tail -40 || true)
+            if [ "$f" = make.log ]; then body=$(grep -E "error:|Error [0-9]" "$p" | sed 's|/__w/mkxp-z-3ds/mkxp-z-3ds/ruby-work/||g' | sort -u | head -60 || true); else body=$(grep -n -i -E "error|undefined|cannot|not found|fatal" "$p" | tail -15 || true); fi
             [ -n "$body" ] || body=$(tail -40 "$p")
             body="${body//'%'/'%25'}"; body="${body//$'\n'/'%0A'}"; body="${body//$'\r'/'%0D'}"
             echo "::error title=$f::$body"

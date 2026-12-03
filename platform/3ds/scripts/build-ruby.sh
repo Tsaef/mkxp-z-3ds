@@ -34,7 +34,7 @@ if [ ! -x "$SRC/configure" ]; then
 fi
 
 ARCH="-march=armv6k -mtune=mpcore -mfloat-abi=hard -mtp=soft"
-CPPFLAGS_3DS="-D__3DS__ -I$DEVKITPRO/libctru/include -include $HERE/../ruby-3ds/ruby_3ds_compat.h"
+CPPFLAGS_3DS="-D__3DS__ -I$HERE/../ruby-3ds/include -I$DEVKITPRO/libctru/include -include $HERE/../ruby-3ds/ruby_3ds_compat.h"
 CFLAGS_3DS="$ARCH -std=gnu11 -O2 -g -mword-relocations -ffunction-sections -fdata-sections -fno-omit-frame-pointer"
 LDFLAGS_3DS="$ARCH -specs=3dsx.specs -L$DEVKITPRO/libctru/lib"
 
@@ -96,7 +96,7 @@ if [ ! -f Makefile ]; then
     2>&1 | tee "$WORK/configure.log"
 fi
 
-make -j"$(nproc)" V=1 libruby-static.a 2>&1 | tee "$WORK/make.log"
+make -k -j"$(nproc)" V=1 libruby-static.a 2>&1 | tee "$WORK/make.log"; test "${PIPESTATUS[0]}" -eq 0
 
 # Installation minimale : bibliothèques + headers
 mkdir -p "$INSTALL/lib" "$INSTALL/include"
