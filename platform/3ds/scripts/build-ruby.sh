@@ -35,7 +35,7 @@ fi
 
 ARCH="-march=armv6k -mtune=mpcore -mfloat-abi=hard -mtp=soft"
 CPPFLAGS_3DS="-D__3DS__ -I$DEVKITPRO/libctru/include -include $HERE/../ruby-3ds/ruby_3ds_compat.h"
-CFLAGS_3DS="$ARCH -O2 -g -mword-relocations -ffunction-sections -fdata-sections -fno-omit-frame-pointer"
+CFLAGS_3DS="$ARCH -std=gnu11 -O2 -g -mword-relocations -ffunction-sections -fdata-sections -fno-omit-frame-pointer"
 LDFLAGS_3DS="$ARCH -specs=3dsx.specs -L$DEVKITPRO/libctru/lib"
 
 mkdir -p "$BUILD"
