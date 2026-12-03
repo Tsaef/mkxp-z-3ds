@@ -69,7 +69,10 @@ if [ ! -f Makefile ]; then
     LIBS="-lctru -lm" \
     rb_cv_stack_grow_dir_arm=-1 \
     rb_cv_stack_grow_dir=-1 \
-    rb_cv_binary_elf=yes \
+    rb_cv_binary_elf=no \
+    ac_cv_func_dladdr=no \
+    ac_cv_func_waitpid=yes \
+    ac_cv_func_wait4=no \
     rb_cv_negative_time_t=yes \
     rb_cv_dynamic_alloca=yes \
     rb_cv_fork_with_pthread=no \

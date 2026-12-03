@@ -1,0 +1,17 @@
+diff --git a/gc.c b/gc.c
+index 030a462..54b44c0 100644
+--- a/gc.c
++++ b/gc.c
+@@ -5005,7 +5005,11 @@ read_barrier_handler(uintptr_t address)
+     RB_VM_LOCK_LEAVE();
+ }
+ 
+-#if defined(_WIN32)
++#if defined(__3DS__)
++/* 3DS : pas de signaux ni de mprotect, pas de barrière de lecture pour GC.compact. */
++static void uninstall_handlers(void) {}
++static void install_handlers(void) {}
++#elif defined(_WIN32)
+ static LPTOP_LEVEL_EXCEPTION_FILTER old_handler;
+ typedef void (*signal_handler)(int);
+ static signal_handler old_sigsegv_handler;
