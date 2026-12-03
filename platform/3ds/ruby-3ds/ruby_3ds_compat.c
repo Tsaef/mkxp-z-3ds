@@ -131,3 +131,38 @@ int execle(const char *path, const char *arg, ...)
 	errno = ENOSYS;
 	return -1;
 }
+
+int execl(const char *path, const char *arg, ...)
+{
+	(void)path; (void)arg;
+	errno = ENOSYS;
+	return -1;
+}
+
+int execv(const char *path, char *const argv[])
+{
+	(void)path; (void)argv;
+	errno = ENOSYS;
+	return -1;
+}
+
+pid_t getppid(void) { return 1; }
+
+/* ------------------------------------------------------------------------
+ * Signaux : il n'y en a pas de vrais sur 3DS. Ruby s'en sert pour réveiller
+ * les threads bloqués (SIGVTALRM) ; on se rabat sur signal() de newlib.
+ * ---------------------------------------------------------------------- */
+#include <pthread.h>
+#include <signal.h>
+#include "ruby_3ds_compat.h"
+
+ruby_3ds_sighandler_t posix_signal(int signum, ruby_3ds_sighandler_t handler)
+{
+	return signal(signum, handler);
+}
+
+int pthread_kill(pthread_t thread, int sig)
+{
+	(void)thread; (void)sig;
+	return 0;
+}
