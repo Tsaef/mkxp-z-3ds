@@ -1,0 +1,172 @@
+// EventThread pour la 3DS.
+// Sur PC, mkxp-z a un thread d'événements SDL (fenêtre, clavier, manette) et un thread
+// RGSS. Sur 3DS, tout tourne sur le thread principal : notifyFrame(), appelé à chaque
+// Graphics.update, lit directement les touches (HID) et remplit les états d'entrée
+// que lit la classe Input de mkxp-z (comme une manette SDL).
+
+#include "eventthread.h"
+
+#include <3ds.h>
+#include <stdio.h>
+#include <string.h>
+
+uint8_t EventThread::keyStates[SDL_NUM_SCANCODES];
+EventThread::ControllerState EventThread::controllerState;
+EventThread::MouseState EventThread::mouseState;
+EventThread::TouchState EventThread::touchState;
+SDL_atomic_t EventThread::verticalScrollDistance;
+
+// Défini par main3ds.cpp : permet de demander l'arrêt (bouton HOME > Fermer).
+extern RGSSThreadData *mkxp3ds_rtData;
+
+bool EventThread::allocUserEvents() { return true; }
+
+EventThread::EventThread()
+    : fullscreen(true), showCursor(false), ctrl(nullptr), textInputLock(SDL_CreateMutex())
+{
+	memset(keyStates, 0, sizeof(keyStates));
+	memset(&controllerState, 0, sizeof(controllerState));
+	memset(&mouseState, 0, sizeof(mouseState));
+	memset(&touchState, 0, sizeof(touchState));
+}
+
+EventThread::~EventThread() { SDL_DestroyMutex(textInputLock); }
+
+void EventThread::process(RGSSThreadData &) {}
+void EventThread::cleanup() {}
+void EventThread::resetInputStates() {}
+void EventThread::setFullscreen(SDL_Window *, bool) {}
+void EventThread::updateCursorState(bool, const SDL_Rect &) {}
+void EventThread::cursorTimer() {}
+int EventThread::eventFilter(void *, SDL_Event *) { return 1; }
+
+void EventThread::requestTerminate()
+{
+	if (mkxp3ds_rtData)
+		mkxp3ds_rtData->rqTerm.set();
+}
+void EventThread::requestFullscreenMode(bool) {}
+void EventThread::requestWindowResize(int, int) {}
+void EventThread::requestWindowReposition(int, int) {}
+void EventThread::requestWindowCenter() {}
+void EventThread::requestWindowRename(const char *) {}
+void EventThread::requestShowCursor(bool) {}
+void EventThread::requestTextInputMode(bool) {}
+void EventThread::requestSettingsMenu() {}
+
+void EventThread::showMessageBox(const char *body, int)
+{
+	// Pas de boîte de dialogue : message sur la console du bas, START pour continuer.
+	printf("\n\x1b[33m%s\x1b[0m\n(START pour continuer)\n", body);
+	while (aptMainLoop()) {
+		hidScanInput();
+		if (hidKeysDown() & KEY_START)
+			break;
+		gspWaitForVBlank();
+	}
+}
+
+bool EventThread::getFullscreen() const { return true; }
+bool EventThread::getShowCursor() const { return false; }
+bool EventThread::getControllerConnected() const { return true; }
+SDL_GameController *EventThread::controller() const { return ctrl; }
+
+static void set_button(SDL_GameControllerButton b, u32 held, u32 key)
+{
+	EventThread::controllerState.buttons[b] = (held & key) != 0;
+}
+
+void EventThread::notifyFrame()
+{
+	if (!aptMainLoop()) {
+		requestTerminate();
+		return;
+	}
+
+	hidScanInput();
+	u32 held = hidKeysHeld();
+
+	// Boutons 3DS -> manette SDL (mêmes positions que sur une manette Xbox/Switch).
+	set_button(SDL_CONTROLLER_BUTTON_A, held, KEY_A);
+	set_button(SDL_CONTROLLER_BUTTON_B, held, KEY_B);
+	set_button(SDL_CONTROLLER_BUTTON_X, held, KEY_X);
+	set_button(SDL_CONTROLLER_BUTTON_Y, held, KEY_Y);
+	set_button(SDL_CONTROLLER_BUTTON_LEFTSHOULDER, held, KEY_L);
+	set_button(SDL_CONTROLLER_BUTTON_RIGHTSHOULDER, held, KEY_R);
+	set_button(SDL_CONTROLLER_BUTTON_START, held, KEY_START);
+	set_button(SDL_CONTROLLER_BUTTON_BACK, held, KEY_SELECT);
+	set_button(SDL_CONTROLLER_BUTTON_DPAD_UP, held, KEY_DUP);
+	set_button(SDL_CONTROLLER_BUTTON_DPAD_DOWN, held, KEY_DDOWN);
+	set_button(SDL_CONTROLLER_BUTTON_DPAD_LEFT, held, KEY_DLEFT);
+	set_button(SDL_CONTROLLER_BUTTON_DPAD_RIGHT, held, KEY_DRIGHT);
+
+	// Stick circulaire (+-156 environ) -> axes SDL (+-32767), Y vers le bas.
+	circlePosition cp;
+	hidCircleRead(&cp);
+	controllerState.axes[SDL_CONTROLLER_AXIS_LEFTX] = cp.dx * 210;
+	controllerState.axes[SDL_CONTROLLER_AXIS_LEFTY] = -cp.dy * 210;
+	controllerState.axes[SDL_CONTROLLER_AXIS_TRIGGERLEFT] = (held & KEY_ZL) ? 32767 : 0;
+	controllerState.axes[SDL_CONTROLLER_AXIS_TRIGGERRIGHT] = (held & KEY_ZR) ? 32767 : 0;
+}
+
+void EventThread::notifyGameScreenChange(const SDL_Rect &) {}
+void EventThread::lockText(bool lock)
+{
+	lock ? SDL_LockMutex(textInputLock) : SDL_UnlockMutex(textInputLock);
+}
+
+/* SyncPoint : repris tel quel de eventthread.cpp (pas de dépendance à la fenêtre). */
+void SyncPoint::haltThreads()
+{
+	if (mainSync.locked)
+		return;
+	reply.lock();
+	mainSync.lock();
+	reply.waitForUnlock();
+	secondSync.lock();
+}
+void SyncPoint::resumeThreads()
+{
+	if (!mainSync.locked)
+		return;
+	mainSync.unlock(false);
+	secondSync.unlock(true);
+}
+bool SyncPoint::mainSyncLocked() { return mainSync.locked; }
+void SyncPoint::waitMainSync()
+{
+	reply.unlock(false);
+	mainSync.waitForUnlock();
+}
+void SyncPoint::passSecondarySync()
+{
+	if (!secondSync.locked)
+		return;
+	secondSync.waitForUnlock();
+}
+SyncPoint::Util::Util()
+{
+	mut = SDL_CreateMutex();
+	cond = SDL_CreateCond();
+}
+SyncPoint::Util::~Util()
+{
+	SDL_DestroyCond(cond);
+	SDL_DestroyMutex(mut);
+}
+void SyncPoint::Util::lock() { locked.set(); }
+void SyncPoint::Util::unlock(bool multi)
+{
+	locked.clear();
+	if (multi)
+		SDL_CondBroadcast(cond);
+	else
+		SDL_CondSignal(cond);
+}
+void SyncPoint::Util::waitForUnlock()
+{
+	SDL_LockMutex(mut);
+	while (locked)
+		SDL_CondWait(cond, mut);
+	SDL_UnlockMutex(mut);
+}
