@@ -83,6 +83,16 @@ void EventThread::notifyFrame()
 		return;
 	}
 
+	// Ligne d'état (phase A, pas encore de rendu) : images rendues par le jeu et
+	// mémoire libre, pour voir que les scripts tournent.
+	static unsigned frames = 0;
+	if (++frames % 30 == 0) {
+		u32 free_kb = osGetMemRegionFree(MEMREGION_APPLICATION) / 1024;
+		printf("\x1b[s\x1b[30;1H\x1b[36mGraphics.update : %u  RAM libre : %lu Mo\x1b[0m  \x1b[u",
+		       frames, (unsigned long)(free_kb / 1024));
+		fflush(stdout);
+	}
+
 	hidScanInput();
 	u32 held = hidKeysHeld();
 
