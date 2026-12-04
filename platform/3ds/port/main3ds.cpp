@@ -33,6 +33,43 @@ u32 __stacksize__ = 1024 * 1024;
 
 RGSSThreadData *mkxp3ds_rtData = nullptr;
 
+// Étapes du démarrage, écrites dans log.txt au fur et à mesure (fichier non bufferisé).
+static void step(const char *what)
+{
+	fprintf(stderr, "[etape] %s\n", what);
+}
+
+// Plantage CPU (accès mémoire invalide, instruction illégale...) : sans ça, Luma
+// affiche son écran de crash et on ne sait pas où. On affiche les registres utiles
+// et on les écrit dans log.txt ; l'adresse PC se retrouve ensuite dans le .elf.
+static u8 exc_stack[0x8000] __attribute__((aligned(8)));
+static void on_cpu_exception(ERRF_ExceptionInfo *excep, CpuRegisters *regs)
+{
+	static const char *types[] = { "prefetch abort", "data abort", "undefined instruction", "VFP" };
+	const char *t = excep->type < 4 ? types[excep->type] : "?";
+	char msg[256];
+	snprintf(msg, sizeof msg,
+	         "CRASH CPU : %s\npc=%08lx lr=%08lx sp=%08lx\nadresse fautive=%08lx fsr=%08lx\n",
+	         t, (unsigned long)regs->pc, (unsigned long)regs->lr, (unsigned long)regs->sp,
+	         (unsigned long)excep->far, (unsigned long)excep->fsr);
+	printf("\n\x1b[31m%s\x1b[0mEnvoie log.txt. Eteins la console (POWER).\n", msg);
+	fputs(msg, stderr);
+	// Pile d'appel brute : quelques mots de la pile qui ressemblent à des adresses de code.
+	u32 *sp = (u32 *)regs->sp;
+	fputs("pile:", stderr);
+	for (int i = 0, n = 0; i < 1024 && n < 24; i++) {
+		u32 v = sp[i];
+		if (v >= 0x00100000 && v < 0x01000000) {
+			fprintf(stderr, " %08lx", (unsigned long)v);
+			n++;
+		}
+	}
+	fputs("\n", stderr);
+	fflush(stderr);
+	for (;;)
+		svcSleepThread(1000000000LL);
+}
+
 static void wait_start(void)
 {
 	printf("\nSTART pour quitter.\n");
@@ -80,6 +117,7 @@ static bool fail(const char *what, const char *detail)
 
 static bool run(int argc, char **argv)
 {
+	step("SDL_Init");
 	SDL_SetMainReady();
 	if (SDL_Init(SDL_INIT_TIMER | SDL_INIT_JOYSTICK | SDL_INIT_GAMECONTROLLER | SDL_INIT_EVENTS) < 0)
 		return fail("SDL_Init", SDL_GetError());
@@ -87,16 +125,19 @@ static bool run(int argc, char **argv)
 	if (chdir(GAME_DIR) != 0)
 		return fail("Pas de jeu dans sd:" GAME_DIR, "Copie un jeu RPG Maker XP/VX/Ace complet.");
 
+	step("Config::read (mkxp.json, Game.ini)");
 	Config conf;
 	conf.read(argc, argv);
 	printf("Jeu : %s (RGSS%d)\n", conf.game.title.c_str(), conf.rgssVersion);
 
+	step("IMG_Init / TTF_Init");
 	int imgFlags = IMG_INIT_PNG | IMG_INIT_JPG;
 	if ((IMG_Init(imgFlags) & imgFlags) != imgFlags)
 		return fail("IMG_Init", SDL_GetError());
 	if (TTF_Init() < 0)
 		return fail("TTF_Init", SDL_GetError());
 
+	step("initGLFunctions");
 	try {
 		initGLFunctions();
 	} catch (const Exception &exc) {
@@ -108,6 +149,7 @@ static bool run(int argc, char **argv)
 	mkxp3ds_rtData = &rtData;
 
 	printf("Initialisation de mkxp-z...\n");
+	step("SharedState::initInstance");
 	try {
 		SharedState::initInstance(&rtData);
 	} catch (const Exception &exc) {
@@ -115,6 +157,7 @@ static bool run(int argc, char **argv)
 	}
 
 	printf("Lancement des scripts du jeu...\n");
+	step("scriptBinding->execute");
 	scriptBinding->execute();
 
 	if (!rtData.rgssErrorMsg.empty())
@@ -141,6 +184,8 @@ int main(int argc, char **argv)
 	mkdir(BASE_DIR, 0777);
 	if (freopen(LOG_PATH, "w", stderr))
 		setvbuf(stderr, NULL, _IONBF, 0);
+	fprintf(stderr, "mkxp-z-3ds %s\n", BUILD_ID);
+	threadOnException(on_cpu_exception, exc_stack + sizeof(exc_stack), WRITE_DATA_TO_HANDLER_STACK);
 
 	static char arg0[] = "sdmc:" GAME_DIR "/Game.exe";
 	char *args[] = { arg0, nullptr };
