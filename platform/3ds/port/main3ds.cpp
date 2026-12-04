@@ -63,7 +63,7 @@ extern "C" void __wrap_abort(void)
 
 // Extensions Ruby liées en statique. Remplace l'Init_ext vide de libruby-static
 // (dmyext.o) : appelé par ruby_options(), avant le chargement des scripts.
-void Init_zlib(void);
+extern "C" void Init_zlib(void);
 extern "C" void Init_ext(void)
 {
 	Init_zlib();
