@@ -81,11 +81,13 @@ int gfx3ds_load_png(const char *path, int *out_w, int *out_h, unsigned *out_ms)
 		return -3;
 	}
 
-	// RGBA (stb) -> texels 0xRRGGBBAA, tuiles 8x8, lignes inversées (v=0 en bas).
+	// RGBA (stb) -> texels 0xRRGGBBAA, tuiles 8x8 en ordre Morton.
+	// Validé sur console : la ligne 0 en mémoire correspond à v = 1.0 (haut de l'image),
+	// donc pas d'inversion verticale.
 	u32 *dst = (u32 *)tex.data;
 	memset(dst, 0, tex.size);
 	for (int y = 0; y < h; y++) {
-		unsigned ty = ph - 1 - y;
+		unsigned ty = y;
 		for (int x = 0; x < w; x++) {
 			const unsigned char *s = px + (y * w + x) * 4;
 			unsigned tile = ((ty >> 3) * (pw >> 3) + (x >> 3)) * 64;
@@ -122,6 +124,11 @@ void gfx3ds_frame(void)
 	C3D_FrameBegin(C3D_FRAME_SYNCDRAW);
 	C2D_TargetClear(top, C2D_Color32(0, 0, 0, 255));
 	C2D_SceneBegin(top);
+	// Damier gris : rend visibles les images transparentes (effets, reflets...).
+	const u32 c1 = C2D_Color32(60, 60, 60, 255), c2 = C2D_Color32(90, 90, 90, 255);
+	for (int y = 0; y < TOP_H; y += 16)
+		for (int x = 0; x < TOP_W; x += 16)
+			C2D_DrawRectSolid(x, y, 0.1f, 16, 16, ((x + y) / 16) & 1 ? c1 : c2);
 	if (has_image)
 		C2D_DrawImageAt(image, img_x, img_y, 0.5f, NULL, img_scale, img_scale);
 	C3D_FrameEnd(0);

@@ -187,7 +187,7 @@ int main(void)
 	if (isNew3DS)
 		osSetSpeedupEnable(true); // 804 MHz + cache L2 sur New 3DS
 
-	printf("mkxp-z-3ds - jalon 3a [%s] (%s)\n\n", BUILD_ID, isNew3DS ? "New 3DS" : "Old 3DS");
+	printf("mkxp-z-3ds - jalon 3b [%s] (%s)\n\n", BUILD_ID, isNew3DS ? "New 3DS" : "Old 3DS");
 
 	mkdir("/3ds/mkxp-z-3ds", 0777);
 	if (freopen(LOG_PATH, "w", stderr))
