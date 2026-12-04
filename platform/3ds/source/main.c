@@ -12,6 +12,10 @@
 
 #include <ruby.h>
 
+#ifndef BUILD_ID
+#define BUILD_ID "local"
+#endif
+
 // La pile par défaut d'une appli 3DS (32 Ko) est bien trop petite pour Ruby.
 u32 __stacksize__ = 1024 * 1024;
 
@@ -184,7 +188,7 @@ int main(void)
 	if (isNew3DS)
 		osSetSpeedupEnable(true); // 804 MHz + cache L2 sur New 3DS
 
-	printf("mkxp-z-3ds - jalon 2b (%s)\n\n", isNew3DS ? "New 3DS" : "Old 3DS");
+	printf("mkxp-z-3ds - jalon 2c [%s] (%s)\n\n", BUILD_ID, isNew3DS ? "New 3DS" : "Old 3DS");
 
 	mkdir("/3ds/mkxp-z-3ds", 0777);
 	if (freopen(LOG_PATH, "w", stderr))
@@ -193,7 +197,13 @@ int main(void)
 	run_ruby();
 	printf("\nBoutons : test SDL. START pour quitter.\n");
 
+	unsigned frame = 0;
 	while (aptMainLoop()) {
+		// Compteur en bas de l'écran : s'il n'avance pas, la boucle est figée.
+		if (++frame % 30 == 0) {
+			printf("\x1b[s\x1b[30;1Hboucle : %u s   \x1b[u", frame / 60);
+			fflush(stdout);
+		}
 		// Sur 3DS, c'est le pilote vidéo de SDL qui appelle hidScanInput().
 		// Tant que la vidéo SDL n'est pas initialisée (jalon 3), on le fait nous-mêmes,
 		// avant SDL_PollEvent pour que la manette SDL voie les appuis.

@@ -19,6 +19,7 @@ APP_AUTHOR      := Tsaef
 LIBCTRU         ?= $(DEVKITPRO)/libctru
 # Ruby cross-compilé par scripts/build-ruby.sh (dossier install/)
 RUBY_DIR        ?= build/ruby/install
+BUILD_ID        ?= $(shell echo $${GITHUB_SHA:-local} | cut -c1-7)
 PORTLIBS        ?= $(DEVKITPRO)/portlibs/3ds
 # SDL2 compilé par scripts/build-sdl2.sh
 SDL2_DIR        ?= build/sdl2/install
@@ -26,7 +27,7 @@ TOOLS           := $(DEVKITPRO)/tools/bin
 
 ARCH     := -march=armv6k -mtune=mpcore -mfloat-abi=hard -mtp=soft
 CFLAGS   := -g -Wall -O2 -std=gnu11 -mword-relocations -ffunction-sections $(ARCH) \
-            -D__3DS__ -Iruby-3ds/include -I$(RUBY_DIR)/include -I$(RUBY_DIR)/include/arm-eabi \
+            -D__3DS__ -DBUILD_ID=\"$(BUILD_ID)\" -Iruby-3ds/include -I$(RUBY_DIR)/include -I$(RUBY_DIR)/include/arm-eabi \
             -I$(SDL2_DIR)/include/SDL2 -I$(PORTLIBS)/include -I$(LIBCTRU)/include
 CXXFLAGS := $(filter-out -std=gnu11,$(CFLAGS)) -fno-rtti -fno-exceptions -std=gnu++17
 LDFLAGS  := -specs=3dsx.specs -g $(ARCH) -Wl,--wrap=fcntl -Wl,--wrap=abort -Wl,-Map,$(BUILD)/$(TARGET).map
