@@ -7,6 +7,8 @@
 #include <stdlib.h>
 #include <sys/stat.h>
 #include <unistd.h>
+#include <string.h>
+#include <string>
 
 #define SDL_MAIN_HANDLED
 #include <SDL.h>
@@ -26,8 +28,37 @@
 #include <stdexcept>
 
 #define BASE_DIR "/3ds/mkxp-z-3ds"
-#define GAME_DIR BASE_DIR "/game"
+#define DEFAULT_GAME_DIR BASE_DIR "/game"
 #define LOG_PATH BASE_DIR "/log.txt"
+
+// Dossier du jeu : celui du .3dsx s'il contient un Game.ini (ex. sd:/3ds/Pokemon Z/),
+// sinon sd:/3ds/mkxp-z-3ds/game/. Toujours sous forme "/3ds/...", sans "sdmc:".
+static std::string game_dir = DEFAULT_GAME_DIR;
+
+static std::string strip_device(const char *path)
+{
+	// "sdmc:/3ds/x" -> "/3ds/x" ; tout autre chemin est renvoyé tel quel.
+	if (!strncmp(path, "sdmc:/", 6))
+		return std::string(path + 5);
+	return std::string(path);
+}
+
+extern "C" char *mkxp3ds_GetBasePath(void)
+{
+	return SDL_strdup((game_dir + "/").c_str());
+}
+
+// newlib renvoie "sdmc:/3ds/..." : ghc::filesystem le considère comme relatif et le
+// recolle au dossier courant à l'infini. On retire le préfixe de périphérique
+// (sdmc: est le périphérique par défaut, "/3ds/..." y mène aussi).
+extern "C" char *__real_getcwd(char *buf, size_t size);
+extern "C" char *__wrap_getcwd(char *buf, size_t size)
+{
+	char *r = __real_getcwd(buf, size);
+	if (r && !strncmp(r, "sdmc:/", 6))
+		memmove(r, r + 5, strlen(r + 5) + 1);
+	return r;
+}
 
 // La pile par défaut d'une appli 3DS (32 Ko) est bien trop petite pour Ruby.
 extern "C" {
@@ -148,8 +179,9 @@ static bool run(int argc, char **argv)
 	if (SDL_Init(SDL_INIT_TIMER | SDL_INIT_JOYSTICK | SDL_INIT_GAMECONTROLLER | SDL_INIT_EVENTS) < 0)
 		return fail("SDL_Init", SDL_GetError());
 
-	if (chdir(GAME_DIR) != 0)
-		return fail("Pas de jeu dans sd:" GAME_DIR, "Copie un jeu RPG Maker XP/VX/Ace complet.");
+	if (chdir(game_dir.c_str()) != 0)
+		return fail("Dossier du jeu introuvable :", game_dir.c_str());
+	printf("Dossier : sd:%s\n", game_dir.c_str());
 
 	step("Config::read (mkxp.json, Game.ini)");
 	Config conf;
@@ -214,10 +246,21 @@ int main(int argc, char **argv)
 	std::set_terminate(on_terminate);
 	threadOnException(on_cpu_exception, exc_stack + sizeof(exc_stack), WRITE_DATA_TO_HANDLER_STACK);
 
-	static char arg0[] = "sdmc:" GAME_DIR "/Game.exe";
-	char *args[] = { arg0, nullptr };
-	(void)argc;
-	(void)argv;
+	// Le Homebrew Launcher passe le chemin du .3dsx dans argv[0].
+	if (argc > 0 && argv[0]) {
+		std::string self = strip_device(argv[0]);
+		size_t slash = self.rfind('/');
+		if (slash != std::string::npos) {
+			std::string dir = self.substr(0, slash);
+			struct stat st;
+			if (stat((dir + "/Game.ini").c_str(), &st) == 0)
+				game_dir = dir;
+		}
+	}
+	fprintf(stderr, "dossier du jeu : %s\n", game_dir.c_str());
+
+	std::string arg0 = game_dir + "/Game.exe";
+	char *args[] = { (char *)arg0.c_str(), nullptr };
 	run(1, args);
 
 	wait_start();
