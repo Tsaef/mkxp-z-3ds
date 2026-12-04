@@ -27,10 +27,31 @@ SDL2 est compilé depuis les sources (`scripts/build-sdl2.sh`) : devkitPro ne fo
 | 1 | Cross-compilation de Ruby (MRI 3.1) pour ARM11, `puts` depuis Ruby | validé sur New 3DS |
 | 2 | SDL2 3DS + zlib : lire et décompresser `Data/Scripts.rxdata` depuis la SD | validé (Pokémon Z : 262 scripts, 259 compilés en 9,3 s) |
 | 3a | Premier rendu citro2d : PNG du jeu → texture PICA200 (tuiles Morton), mise à l'échelle, alpha | validé (Pokémon Z) |
-| 3 | Backend de rendu citro3d (sprites, bitmaps, tilemap) à la place d'OpenGL | à faire |
+| A | Vrai mkxp-z compilé pour 3DS (`Makefile.mkxp`), rendu et son neutres | compile (à tester sur console) |
+| B | Couche GL -> citro3d (`port/gl3ds.cpp`) : textures, FBO, shaders -> TEV | à faire |
 | 4 | Effets (ton, teinte, transitions) via combineurs TEV ou CPU | à faire |
 | 5 | Audio (OGG/WAV/MIDI), entrées, mise à l'échelle 640×480 → 400×240 | à faire |
 | 6 | Premier petit jeu RMXP jouable, puis Pokémon Essentials | à faire |
+
+## Architecture du port de mkxp-z
+
+mkxp-z appelle OpenGL ES 2.0 via une table de fonctions remplie par
+`SDL_GL_GetProcAddress` (`src/display/gl/gl-fun.cpp`). Plutôt que de réécrire tout le
+rendu (Bitmap, Sprite, Tilemap, Window...), on garde le code de mkxp-z tel quel et on
+fournit ces fonctions GL nous-mêmes dans `port/gl3ds.cpp`, au-dessus de citro3d :
+
+- textures GL -> `C3D_Tex` (tailles arrondies à une puissance de 2 ; les shaders de
+  mkxp-z utilisent `texSizeInv`, donc les coordonnées s'adaptent seules) ;
+- framebuffers -> `C3D_RenderTarget` sur texture ;
+- shaders GLSL identifiés par leur source (`mkxp_shader_*`) -> shaders de sommets PICA
+  + combineurs TEV.
+
+Autres remplacements dans `port/` : `main3ds.cpp` (pas de fenêtre, un seul thread),
+`eventthread3ds.cpp` (touches 3DS -> manette SDL), `audio3ds.cpp` (muet pour l'instant),
+shims `pixman.h`, `uchardet.h`, `theoraplay.h`, en-têtes OpenAL.
+
+Jeu attendu dans `sd:/3ds/mkxp-z-3ds/game/` (dossier complet : `Game.ini`, `Data/`,
+`Graphics/`, `Fonts/`...). Rapport d'erreur dans `sd:/3ds/mkxp-z-3ds/log.txt`.
 
 ## Ruby sur 3DS
 
