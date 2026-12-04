@@ -194,13 +194,16 @@ int main(void)
 	printf("\nBoutons : test SDL. START pour quitter.\n");
 
 	while (aptMainLoop()) {
+		// Sur 3DS, c'est le pilote vidéo de SDL qui appelle hidScanInput().
+		// Tant que la vidéo SDL n'est pas initialisée (jalon 3), on le fait nous-mêmes,
+		// avant SDL_PollEvent pour que la manette SDL voie les appuis.
+		hidScanInput();
 		SDL_Event ev;
 		while (SDL_PollEvent(&ev)) {
 			if (ev.type == SDL_JOYBUTTONDOWN)
 				printf("bouton %d ", ev.jbutton.button);
 		}
-		// SDL lit déjà les touches via hidScanInput : on se fie à l'état maintenu.
-		if (hidKeysHeld() & KEY_START)
+		if (hidKeysDown() & KEY_START)
 			break;
 		gfxFlushBuffers();
 		gfxSwapBuffers();
