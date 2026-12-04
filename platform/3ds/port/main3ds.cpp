@@ -48,6 +48,21 @@ extern "C" char *mkxp3ds_GetBasePath(void)
 	return SDL_strdup((game_dir + "/").c_str());
 }
 
+// Sauvegardes et mkxp.json utilisateur : sd:/3ds/mkxp-z-3ds/saves/<nom du jeu>/
+extern "C" char *mkxp3ds_GetPrefPath(const char *org, const char *app)
+{
+	(void)org;
+	std::string name = (app && *app) ? app : "game";
+	for (char &c : name)
+		if (strchr("\\/:*?\"<>|", c))
+			c = '_';
+	std::string path = BASE_DIR "/saves";
+	mkdir(path.c_str(), 0777);
+	path += "/" + name;
+	mkdir(path.c_str(), 0777);
+	return SDL_strdup((path + "/").c_str());
+}
+
 // newlib renvoie "sdmc:/3ds/..." : ghc::filesystem le considère comme relatif et le
 // recolle au dossier courant à l'infini. On retire le préfixe de périphérique
 // (sdmc: est le périphérique par défaut, "/3ds/..." y mène aussi).

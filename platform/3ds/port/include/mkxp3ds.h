@@ -11,6 +11,8 @@
 /* Dossier du jeu (voir main3ds.cpp), sans le préfixe "sdmc:" que ghc::filesystem
  * prendrait pour un chemin relatif. */
 #define SDL_GetBasePath       mkxp3ds_GetBasePath
+/* Dossier des sauvegardes et de la config utilisateur (SDL renvoie "sdmc:/3ds/<jeu>/"). */
+#define SDL_GetPrefPath       mkxp3ds_GetPrefPath
 #define SDL_GL_SwapWindow     mkxp3ds_GL_SwapWindow
 
 #ifdef __cplusplus
@@ -20,6 +22,7 @@ struct SDL_Window;
 void *mkxp3ds_GL_GetProcAddress(const char *proc);
 void mkxp3ds_GL_SwapWindow(struct SDL_Window *window);
 char *mkxp3ds_GetBasePath(void);
+char *mkxp3ds_GetPrefPath(const char *org, const char *app);
 #ifdef __cplusplus
 }
 #endif
