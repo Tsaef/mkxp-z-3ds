@@ -25,6 +25,7 @@ jobs:
           retry apt-get update -q
           retry apt-get install -y -q --no-install-recommends ruby autoconf automake bison git ca-certificates cmake
           retry dkp-pacman -Sy --noconfirm --needed 3ds-zlib citro3d citro2d
+          echo "::warning title=paquets 3ds::$(dkp-pacman -Sl dkp-libs | awk '{print $2}' | grep '^3ds-' | tr '\n' ' ')"
 
       - name: Cache SDL2 3DS
         id: sdl-cache
