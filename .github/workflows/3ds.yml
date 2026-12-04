@@ -20,7 +20,10 @@ jobs:
         run: |
           apt-get update -q
           apt-get install -y -q --no-install-recommends ruby autoconf automake bison git ca-certificates
-          dkp-pacman -Sy --noconfirm --needed 3ds-sdl 3ds-zlib citro3d
+          dkp-pacman -Sy --noconfirm --needed 3ds-zlib citro3d
+          echo "::warning title=paquets SDL::$(dkp-pacman -Sl | grep -i '3ds.*sdl' | tr '\n' ';')"
+          dkp-pacman -S --noconfirm --needed 3ds-sdl2 || dkp-pacman -S --noconfirm --needed 3ds-sdl
+          echo "::warning title=headers SDL::$(find /opt/devkitpro/portlibs/3ds/include -maxdepth 2 -name 'SDL.h' | tr '\n' ';')"
 
       - name: Cache Ruby 3DS
         id: ruby-cache
