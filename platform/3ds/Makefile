@@ -20,17 +20,19 @@ LIBCTRU         ?= $(DEVKITPRO)/libctru
 # Ruby cross-compilé par scripts/build-ruby.sh (dossier install/)
 RUBY_DIR        ?= build/ruby/install
 PORTLIBS        ?= $(DEVKITPRO)/portlibs/3ds
+# SDL2 compilé par scripts/build-sdl2.sh
+SDL2_DIR        ?= build/sdl2/install
 TOOLS           := $(DEVKITPRO)/tools/bin
 
 ARCH     := -march=armv6k -mtune=mpcore -mfloat-abi=hard -mtp=soft
 CFLAGS   := -g -Wall -O2 -std=gnu11 -mword-relocations -ffunction-sections $(ARCH) \
             -D__3DS__ -Iruby-3ds/include -I$(RUBY_DIR)/include -I$(RUBY_DIR)/include/arm-eabi \
-            -I$(PORTLIBS)/include -I$(PORTLIBS)/include/SDL2 -I$(LIBCTRU)/include
+            -I$(SDL2_DIR)/include/SDL2 -I$(PORTLIBS)/include -I$(LIBCTRU)/include
 CXXFLAGS := $(filter-out -std=gnu11,$(CFLAGS)) -fno-rtti -fno-exceptions -std=gnu++17
 LDFLAGS  := -specs=3dsx.specs -g $(ARCH) -Wl,-Map,$(BUILD)/$(TARGET).map
 RUBY_LIBS := $(RUBY_DIR)/lib/libruby-ext.a $(RUBY_DIR)/lib/libruby-static.a \
              $(wildcard $(RUBY_DIR)/lib/libenc.a $(RUBY_DIR)/lib/libtrans.a)
-LIBS     := -Wl,--start-group $(RUBY_LIBS) -L$(PORTLIBS)/lib -lSDL2 -lz -lcitro3d \
+LIBS     := -Wl,--start-group $(RUBY_LIBS) $(SDL2_DIR)/lib/libSDL2.a -L$(PORTLIBS)/lib -lz -lcitro3d \
             -L$(LIBCTRU)/lib -lctru -lm -Wl,--end-group
 
 CFILES   := $(wildcard $(SOURCES)/*.c) ruby-3ds/ruby_3ds_compat.c

@@ -20,10 +20,20 @@ jobs:
         run: |
           apt-get update -q
           apt-get install -y -q --no-install-recommends ruby autoconf automake bison git ca-certificates
+          apt-get install -y -q --no-install-recommends cmake
           dkp-pacman -Sy --noconfirm --needed 3ds-zlib citro3d
-          echo "::warning title=paquets SDL::$(dkp-pacman -Sl | grep -i '3ds.*sdl' | tr '\n' ';')"
-          dkp-pacman -S --noconfirm --needed 3ds-sdl2 || dkp-pacman -S --noconfirm --needed 3ds-sdl
-          echo "::warning title=headers SDL::$(find /opt/devkitpro/portlibs/3ds/include -maxdepth 2 -name 'SDL.h' | tr '\n' ';')"
+
+      - name: Cache SDL2 3DS
+        id: sdl-cache
+        uses: actions/cache@v4
+        with:
+          path: platform/3ds/build/sdl2/install
+          key: sdl2-3ds-${{ hashFiles('platform/3ds/scripts/build-sdl2.sh') }}
+
+      - name: Build SDL2
+        if: steps.sdl-cache.outputs.cache-hit != 'true'
+        shell: bash
+        run: platform/3ds/scripts/build-sdl2.sh "$GITHUB_WORKSPACE/platform/3ds/build/sdl2"
 
       - name: Cache Ruby 3DS
         id: ruby-cache
@@ -49,7 +59,7 @@ jobs:
         shell: bash
         run: |
           W="$GITHUB_WORKSPACE"
-          for p in "$W/platform/3ds/build/ruby/configure.log" "$W/platform/3ds/build/ruby/make.log" "$W/app.log"; do
+          for p in "$W/platform/3ds/build/sdl2/cmake.log" "$W/platform/3ds/build/sdl2/make.log" "$W/app.log"; do
             [ -f "$p" ] || continue
             f=$(basename "$p")
             body=$(grep -E "error:|Error [0-9]|undefined reference|multiple definition" "$p" | sed -E 's|/__w/[^ ]*/||g' | sort -u | head -60 || true)
