@@ -1,25 +1,95 @@
-// mkxp-z-3ds — jalon 1 : interpréteur Ruby 3.1 embarqué.
-// Démarre la VM Ruby et exécute un petit script de test sur l'écran du haut.
+// mkxp-z-3ds — jalon 2 : SDL2 + lecture d'un vrai jeu RPG Maker sur la SD.
+// Initialise SDL (timers, manette, audio), démarre Ruby avec zlib, puis charge
+// et décompresse Data/Scripts.rxdata du jeu placé dans sdmc:/3ds/mkxp-z-3ds/game/.
 
 #include <3ds.h>
 #include <stdio.h>
+
+#define SDL_MAIN_HANDLED
+#include <SDL.h>
+
 #include <ruby.h>
 
 // La pile par défaut d'une appli 3DS (32 Ko) est bien trop petite pour Ruby.
 u32 __stacksize__ = 1024 * 1024;
 
-static const char *test_script =
-	"puts \"Ruby #{RUBY_VERSION} (#{RUBY_PLATFORM})\"\n"
-	"puts \"1 + 2 = #{1 + 2}\"\n"
-	"puts \"Fibo : #{(1..10).inject([0, 1]) { |f, _| f << f[-1] + f[-2] }.take(10).join(' ')}\"\n"
-	"h = { 'Bulbizarre' => 1, 'Salameche' => 4, 'Carapuce' => 7 }\n"
-	"puts \"Hash : #{h.map { |k, v| \"#{k}=#{v}\" }.join(', ')}\"\n"
-	"puts \"Marshal : #{Marshal.load(Marshal.dump([1, 'deux', :trois])).inspect}\"\n"
-	"puts \"pack : #{[1, 2, 3].pack('C*').unpack('C*').inspect}\"\n"
-	"GC.start\n"
-	"puts \"GC : #{GC.count} passes\"\n"
-	"f = Fiber.new { Fiber.yield 1; 2 }\n"
-	"puts \"Fiber : #{f.resume} #{f.resume}\"\n";
+// Extensions Ruby liées en statique (voir scripts/build-ruby.sh).
+void Init_zlib(void);
+
+#define GAME_DIR "/3ds/mkxp-z-3ds/game"
+
+static const char *game_script =
+	"$stdout.sync = true\n"
+	"def mkxp_jalon2\n"
+	"dir = '" GAME_DIR "'\n"
+	"puts \"Ruby #{RUBY_VERSION}, zlib #{Zlib::ZLIB_VERSION}\"\n"
+	"unless File.directory?(dir)\n"
+	"  puts \"\\e[33mPas de jeu : copie un jeu RPG Maker XP\\e[0m\"\n"
+	"  puts \"\\e[33mdans sd:#{dir}/\\e[0m\"\n"
+	"  return\n"
+	"end\n"
+	"ini = File.join(dir, 'Game.ini')\n"
+	"if File.exist?(ini)\n"
+	"  title = File.read(ini, mode: 'rb')[/^Title=(.*)$/, 1].to_s.strip\n"
+	"  puts \"Jeu : #{title.force_encoding('UTF-8').scrub}\"\n"
+	"end\n"
+	"%w[Game.rgssad Game.rgss2a Game.rgss3a].each do |a|\n"
+	"  puts \"\\e[33mArchive chiffree #{a} : pas encore geree\\e[0m\" if File.exist?(File.join(dir, a))\n"
+	"end\n"
+	"path = File.join(dir, 'Data', 'Scripts.rxdata')\n"
+	"unless File.exist?(path)\n"
+	"  puts \"\\e[31mIntrouvable : Data/Scripts.rxdata\\e[0m\"\n"
+	"  return\n"
+	"end\n"
+	"t0 = Time.now\n"
+	"scripts = File.open(path, 'rb') { |f| Marshal.load(f) }\n"
+	"t1 = Time.now\n"
+	"puts \"#{scripts.size} scripts charges en #{((t1 - t0) * 1000).round} ms\"\n"
+	"total = 0\n"
+	"lines = 0\n"
+	"codes = scripts.map do |s|\n"
+	"  code = Zlib::Inflate.inflate(s[2]).force_encoding('UTF-8')\n"
+	"  total += code.bytesize\n"
+	"  lines += code.count(\"\\n\")\n"
+	"  code\n"
+	"end\n"
+	"t2 = Time.now\n"
+	"puts \"Decompresses : #{total / 1024} Ko, #{lines} lignes\"\n"
+	"puts \"en #{((t2 - t1) * 1000).round} ms\"\n"
+	"names = scripts.map { |s| s[1].to_s.force_encoding('UTF-8').scrub }.reject(&:empty?)\n"
+	"puts \"Premiers : #{names.first(4).join(', ')}\"\n"
+	"puts \"Dernier  : #{names.last}\"\n"
+	"ok = 0\n"
+	"bad = nil\n"
+	"codes.each_with_index do |code, i|\n"
+	"  begin\n"
+	"    RubyVM::InstructionSequence.compile(code)\n"
+	"    ok += 1\n"
+	"  rescue SyntaxError\n"
+	"    bad ||= scripts[i][1]\n"
+	"  end\n"
+	"end\n"
+	"puts \"Compiles : #{ok}/#{scripts.size} en #{((Time.now - t2) * 1000).round} ms\"\n"
+	"puts \"Echec sur : #{bad}\" if bad\n"
+	"end\n"
+	"mkxp_jalon2\n";
+
+static void print_ruby_error(void)
+{
+	VALUE err = rb_errinfo();
+	rb_set_errinfo(Qnil);
+	VALUE msg = rb_funcall(err, rb_intern("full_message"), 0);
+	printf("\x1b[31mErreur Ruby :\x1b[0m\n%s\n", StringValueCStr(msg));
+}
+
+static VALUE init_exts(VALUE unused)
+{
+	(void)unused;
+	Init_zlib();
+	rb_provide("zlib");
+	rb_provide("zlib.so");
+	return Qnil;
+}
 
 static void run_ruby(void)
 {
@@ -33,26 +103,45 @@ static void run_ruby(void)
 		ruby_init();
 
 		// Comme mkxp-z : ruby_options("-e ''") charge les méthodes écrites en Ruby
-		// (Marshal.load, Array#pack, Kernel#tap...) et le prélude. Sans ça,
-		// seule la partie C de la bibliothèque standard existe.
+		// (Marshal.load, Array#pack...) et le prélude.
 		char *opts[] = { (char *)"mkxp-z-3ds", (char *)"-e", (char *)"", NULL };
 		ruby_options(3, opts);
 
-		// La sortie n'est pas un terminal : sans sync, les puts restent en tampon.
-		rb_eval_string("$stdout.sync = true; $stderr.sync = true");
-
 		int state = 0;
-		rb_eval_string_protect(test_script, &state);
+		rb_protect(init_exts, Qnil, &state);
 		if (state) {
-			VALUE err = rb_errinfo();
-			rb_set_errinfo(Qnil);
-			VALUE msg = rb_funcall(err, rb_intern("full_message"), 0);
-			printf("\x1b[31mErreur Ruby :\x1b[0m\n%s\n", StringValueCStr(msg));
-		} else {
-			printf("\n\x1b[32mRuby : OK\x1b[0m\n");
+			print_ruby_error();
+			return;
 		}
+
+		rb_eval_string_protect(game_script, &state);
+		if (state)
+			print_ruby_error();
+		else
+			printf("\x1b[32mJalon 2 : OK\x1b[0m\n");
 		fflush(stdout);
 	}
+}
+
+static void init_sdl(void)
+{
+	SDL_SetMainReady();
+
+	if (SDL_Init(SDL_INIT_TIMER | SDL_INIT_JOYSTICK | SDL_INIT_EVENTS) != 0) {
+		printf("\x1b[31mSDL_Init : %s\x1b[0m\n", SDL_GetError());
+		return;
+	}
+	SDL_version v;
+	SDL_GetVersion(&v);
+	printf("SDL %d.%d.%d, %d manette(s)\n", v.major, v.minor, v.patch, SDL_NumJoysticks());
+	if (SDL_NumJoysticks() > 0)
+		SDL_JoystickOpen(0);
+
+	// L'audio a besoin du firmware DSP (sd:/3ds/dspfirm.cdc, dumpé avec DSP1).
+	if (SDL_InitSubSystem(SDL_INIT_AUDIO) != 0)
+		printf("\x1b[33mAudio : %s\x1b[0m\n", SDL_GetError());
+	else
+		printf("Audio : %s\n", SDL_GetCurrentAudioDriver());
 }
 
 int main(void)
@@ -62,21 +151,29 @@ int main(void)
 
 	bool isNew3DS = false;
 	APT_CheckNew3DS(&isNew3DS);
+	if (isNew3DS)
+		osSetSpeedupEnable(true); // 804 MHz + cache L2 sur New 3DS
 
-	printf("mkxp-z-3ds - jalon 1 (%s)\n\n", isNew3DS ? "New 3DS" : "Old 3DS");
+	printf("mkxp-z-3ds - jalon 2 (%s)\n\n", isNew3DS ? "New 3DS" : "Old 3DS");
+	init_sdl();
 	run_ruby();
-	printf("\nAppuie sur START pour quitter.\n");
+	printf("\nBoutons : test SDL. START pour quitter.\n");
 
 	while (aptMainLoop()) {
-		hidScanInput();
-		if (hidKeysDown() & KEY_START)
+		SDL_Event ev;
+		while (SDL_PollEvent(&ev)) {
+			if (ev.type == SDL_JOYBUTTONDOWN)
+				printf("bouton %d ", ev.jbutton.button);
+		}
+		// SDL lit déjà les touches via hidScanInput : on se fie à l'état maintenu.
+		if (hidKeysHeld() & KEY_START)
 			break;
 		gfxFlushBuffers();
 		gfxSwapBuffers();
 		gspWaitForVBlank();
 	}
 
-	// Pas de ruby_cleanup : on quitte directement, la mémoire est libérée par le système.
+	SDL_Quit();
 	gfxExit();
 	return 0;
 }

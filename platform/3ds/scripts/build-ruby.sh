@@ -101,9 +101,19 @@ fi
 
 make -k -j"$(nproc)" V=1 libruby-static.a 2>&1 | tee "$WORK/make.log"; test "${PIPESTATUS[0]}" -eq 0
 
+# Extensions natives compilées en statique (Init_xxx appelés par l'appli).
+# zlib : nécessaire pour décompresser Data/Scripts.rxdata.
+PORTLIBS="$DEVKITPRO/portlibs/3ds"
+EXT_CFLAGS="$CPPFLAGS_3DS $CFLAGS_3DS -I. -I.ext/include/arm-eabi -I$SRC/include -I$PORTLIBS/include \
+  -DHAVE_CRC32_COMBINE -DHAVE_ADLER32_COMBINE -DHAVE_TYPE_Z_CRC_T -DHAVE_RB_EXT_RACTOR_SAFE"
+mkdir -p ext-3ds
+arm-none-eabi-gcc $EXT_CFLAGS -c "$SRC/ext/zlib/zlib.c" -o ext-3ds/zlib.o
+rm -f libruby-ext.a
+arm-none-eabi-gcc-ar rcs libruby-ext.a ext-3ds/*.o
+
 # Installation minimale : bibliothèques + headers
 mkdir -p "$INSTALL/lib" "$INSTALL/include"
-cp libruby-static.a "$INSTALL/lib/"
+cp libruby-static.a libruby-ext.a "$INSTALL/lib/"
 for a in enc/libenc.a enc/libtrans.a; do [ -f "$a" ] && cp "$a" "$INSTALL/lib/"; done
 cp -r "$SRC/include/." "$INSTALL/include/"
 cp -r .ext/include/. "$INSTALL/include/" 2>/dev/null || true

@@ -20,13 +20,14 @@ jobs:
         run: |
           apt-get update -q
           apt-get install -y -q --no-install-recommends ruby autoconf automake bison git ca-certificates
+          dkp-pacman -Sy --noconfirm --needed 3ds-sdl 3ds-zlib citro3d
 
       - name: Cache Ruby 3DS
         id: ruby-cache
         uses: actions/cache@v4
         with:
           path: platform/3ds/build/ruby/install
-          key: ruby-3ds-${{ hashFiles('platform/3ds/scripts/build-ruby.sh', 'platform/3ds/patches/ruby/**', 'platform/3ds/ruby-3ds/ruby_3ds_compat.h', 'platform/3ds/ruby-3ds/include/**') }}
+          key: ruby-3ds-${{ hashFiles('platform/3ds/scripts/build-ruby.sh', 'platform/3ds/patches/ruby/**', 'platform/3ds/ruby-3ds/ruby_3ds_compat.h', 'platform/3ds/ruby-3ds/include/**') }}-v2
 
       - name: Build Ruby
         if: steps.ruby-cache.outputs.cache-hit != 'true'
