@@ -1,6 +1,7 @@
-// mkxp-z-3ds — jalon 2 : SDL2 + lecture d'un vrai jeu RPG Maker sur la SD.
-// Initialise SDL (timers, manette, audio), démarre Ruby avec zlib, puis charge
-// et décompresse Data/Scripts.rxdata du jeu placé dans sdmc:/3ds/mkxp-z-3ds/game/.
+// mkxp-z-3ds — jalon 3a : premier affichage citro3d.
+// SDL (timers, manette, audio), Ruby + zlib, chargement de Data/Scripts.rxdata,
+// puis affichage des images du jeu (Graphics/Titles, Graphics/Pictures) sur
+// l'écran du haut. Console de diagnostic sur l'écran du bas.
 
 #include <3ds.h>
 #include <stdio.h>
@@ -11,6 +12,8 @@
 #include <SDL.h>
 
 #include <ruby.h>
+
+#include "gfx3ds.h"
 
 #ifndef BUILD_ID
 #define BUILD_ID "local"
@@ -93,18 +96,13 @@ static const char *game_script =
 	"names = scripts.map { |s| s[1].to_s.force_encoding('UTF-8').scrub }.reject(&:empty?)\n"
 	"puts \"Premiers : #{names.first(4).join(', ')}\"\n"
 	"puts \"Dernier  : #{names.last}\"\n"
-	"ok = 0\n"
-	"bad = nil\n"
-	"codes.each_with_index do |code, i|\n"
-	"  begin\n"
-	"    RubyVM::InstructionSequence.compile(code)\n"
-	"    ok += 1\n"
-	"  rescue SyntaxError\n"
-	"    bad ||= scripts[i][1]\n"
-	"  end\n"
+	"imgs = %w[Titles Pictures].flat_map do |sub|\n"
+	"  d = File.join(dir, 'Graphics', sub)\n"
+	"  next [] unless File.directory?(d)\n"
+	"  Dir.children(d).select { |f| f.downcase.end_with?('.png') }.sort.map { |f| File.join(d, f) }\n"
 	"end\n"
-	"puts \"Compiles : #{ok}/#{scripts.size} en #{((Time.now - t2) * 1000).round} ms\"\n"
-	"puts \"Echec sur : #{bad}\" if bad\n"
+	"puts \"#{imgs.size} images PNG (Titles + Pictures)\"\n"
+	"$mkxp_images = imgs.first(200)\n"
 	"end\n"
 	"mkxp_jalon2\n";
 
@@ -152,7 +150,7 @@ static void run_ruby(void)
 		if (state)
 			print_ruby_error();
 		else
-			printf("\x1b[32mJalon 2 : OK\x1b[0m\n");
+			printf("\x1b[32mRuby : OK\x1b[0m\n");
 		fflush(stdout);
 	}
 }
@@ -181,45 +179,79 @@ static void init_sdl(void)
 int main(void)
 {
 	gfxInitDefault();
-	consoleInit(GFX_TOP, NULL);
+	consoleInit(GFX_BOTTOM, NULL);
+	gfx3ds_init();
 
 	bool isNew3DS = false;
 	APT_CheckNew3DS(&isNew3DS);
 	if (isNew3DS)
 		osSetSpeedupEnable(true); // 804 MHz + cache L2 sur New 3DS
 
-	printf("mkxp-z-3ds - jalon 2c [%s] (%s)\n\n", BUILD_ID, isNew3DS ? "New 3DS" : "Old 3DS");
+	printf("mkxp-z-3ds - jalon 3a [%s] (%s)\n\n", BUILD_ID, isNew3DS ? "New 3DS" : "Old 3DS");
 
 	mkdir("/3ds/mkxp-z-3ds", 0777);
 	if (freopen(LOG_PATH, "w", stderr))
 		setvbuf(stderr, NULL, _IONBF, 0);
 	init_sdl();
 	run_ruby();
-	printf("\nBoutons : test SDL. START pour quitter.\n");
+	// Récupère la liste d'images préparée par le script Ruby.
+	int n_images = 0;
+	char **images = NULL;
+	VALUE arr = rb_gv_get("$mkxp_images");
+	if (RB_TYPE_P(arr, T_ARRAY)) {
+		n_images = (int)RARRAY_LEN(arr);
+		images = calloc(n_images ? n_images : 1, sizeof(char *));
+		for (int i = 0; i < n_images; i++)
+			images[i] = strdup(StringValueCStr(RARRAY_AREF(arr, i)));
+	}
+
+	int current = -1;
+	printf("\nA/R : suivante  B/L : precedente\nSTART : quitter\n\n");
 
 	unsigned frame = 0;
 	while (aptMainLoop()) {
-		// Compteur en bas de l'écran : s'il n'avance pas, la boucle est figée.
-		if (++frame % 30 == 0) {
-			printf("\x1b[s\x1b[30;1Hboucle : %u s   \x1b[u", frame / 60);
-			fflush(stdout);
-		}
 		// Sur 3DS, c'est le pilote vidéo de SDL qui appelle hidScanInput().
-		// Tant que la vidéo SDL n'est pas initialisée (jalon 3), on le fait nous-mêmes,
+		// La vidéo passe par citro3d : on lit les touches nous-mêmes,
 		// avant SDL_PollEvent pour que la manette SDL voie les appuis.
 		hidScanInput();
 		SDL_Event ev;
 		while (SDL_PollEvent(&ev)) {
-			if (ev.type == SDL_JOYBUTTONDOWN)
-				printf("bouton %d ", ev.jbutton.button);
 		}
-		if (hidKeysDown() & KEY_START)
+		u32 down = hidKeysDown();
+		if (down & KEY_START)
 			break;
-		gfxFlushBuffers();
-		gfxSwapBuffers();
-		gspWaitForVBlank();
+
+		int next = current;
+		if (current < 0 && n_images > 0)
+			next = 0;
+		else if (n_images > 0 && (down & (KEY_A | KEY_R)))
+			next = (current + 1) % n_images;
+		else if (n_images > 0 && (down & (KEY_B | KEY_L)))
+			next = (current + n_images - 1) % n_images;
+
+		if (next != current) {
+			current = next;
+			int w = 0, h = 0;
+			unsigned ms = 0;
+			int r = gfx3ds_load_png(images[current], &w, &h, &ms);
+			const char *name = strrchr(images[current], '/');
+			name = name ? name + 1 : images[current];
+			if (r == 0)
+				printf("[%d/%d] %s %dx%d (%u ms)\n", current + 1, n_images, name, w, h, ms);
+			else
+				printf("\x1b[31m[%d/%d] %s : erreur %d\x1b[0m\n", current + 1, n_images, name, r);
+		}
+
+		// Compteur : s'il n'avance pas, la boucle est figée.
+		if (++frame % 30 == 0) {
+			printf("\x1b[s\x1b[30;1Hboucle : %u s   \x1b[u", frame / 60);
+			fflush(stdout);
+		}
+
+		gfx3ds_frame(); // attend la VBlank (C3D_FRAME_SYNCDRAW)
 	}
 
+	gfx3ds_exit();
 	SDL_Quit();
 	gfxExit();
 	return 0;

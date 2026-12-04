@@ -33,7 +33,7 @@ CXXFLAGS := $(filter-out -std=gnu11,$(CFLAGS)) -fno-rtti -fno-exceptions -std=gn
 LDFLAGS  := -specs=3dsx.specs -g $(ARCH) -Wl,--wrap=fcntl -Wl,--wrap=abort -Wl,-Map,$(BUILD)/$(TARGET).map
 RUBY_LIBS := $(RUBY_DIR)/lib/libruby-ext.a $(RUBY_DIR)/lib/libruby-static.a \
              $(wildcard $(RUBY_DIR)/lib/libenc.a $(RUBY_DIR)/lib/libtrans.a)
-LIBS     := -Wl,--start-group $(RUBY_LIBS) $(SDL2_DIR)/lib/libSDL2.a -L$(PORTLIBS)/lib -lz -lcitro3d \
+LIBS     := -Wl,--start-group $(RUBY_LIBS) $(SDL2_DIR)/lib/libSDL2.a -L$(PORTLIBS)/lib -lz -lcitro2d -lcitro3d \
             -L$(LIBCTRU)/lib -lctru -lm -Wl,--end-group
 
 CFILES   := $(wildcard $(SOURCES)/*.c) ruby-3ds/ruby_3ds_compat.c

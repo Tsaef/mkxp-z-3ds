@@ -21,7 +21,7 @@ jobs:
           apt-get update -q
           apt-get install -y -q --no-install-recommends ruby autoconf automake bison git ca-certificates
           apt-get install -y -q --no-install-recommends cmake
-          dkp-pacman -Sy --noconfirm --needed 3ds-zlib citro3d
+          dkp-pacman -Sy --noconfirm --needed 3ds-zlib citro3d citro2d
 
       - name: Cache SDL2 3DS
         id: sdl-cache
