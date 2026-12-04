@@ -85,6 +85,17 @@ jobs:
           body="${body//'%'/'%25'}"; body="${body//$'\n'/'%0A'}"; body="${body//$'\r'/'%0D'}"
           echo "::error title=mkxp.log::$body"
 
+      # Traduit les adresses d'un crash (platform/3ds/crash-addrs.txt) en fonctions/lignes.
+      - name: Symbolize crash
+        if: hashFiles('platform/3ds/crash-addrs.txt') != ''
+        shell: bash
+        run: |
+          elf=platform/3ds/build/mkxp/mkxp-z-3ds-game.elf
+          out=$(grep -oE '[0-9a-fA-F]{8}' platform/3ds/crash-addrs.txt | while read a; do
+            printf '%s ' "$a"; $DEVKITARM/bin/arm-none-eabi-addr2line -f -C -p -e "$elf" "0x$a"; done)
+          out="${out//'%'/'%25'}"; out="${out//$'\n'/'%0A'}"
+          echo "::warning title=crash symbolise::$out"
+
       # Remonte la fin des logs en annotations : lisibles via l'API publique des check-runs.
       - name: Report failure
         if: failure()
