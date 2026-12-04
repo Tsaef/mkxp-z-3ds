@@ -25,7 +25,7 @@ SDL2 est compilé depuis les sources (`scripts/build-sdl2.sh`) : devkitPro ne fo
 |---|---|---|
 | 0 | Toolchain + CI, `.3dsx` qui démarre et affiche les infos console | fait (à tester sur console) |
 | 1 | Cross-compilation de Ruby (MRI 3.1) pour ARM11, `puts` depuis Ruby | validé sur New 3DS |
-| 2 | SDL2 3DS + zlib : lire et décompresser `Data/Scripts.rxdata` depuis la SD | compile (à tester sur console) |
+| 2 | SDL2 3DS + zlib : lire et décompresser `Data/Scripts.rxdata` depuis la SD | validé (Pokémon Z : 262 scripts, 259 compilés en 9,3 s) |
 | 3 | Backend de rendu citro3d (sprites, bitmaps, tilemap) à la place d'OpenGL | à faire |
 | 4 | Effets (ton, teinte, transitions) via combineurs TEV ou CPU | à faire |
 | 5 | Audio (OGG/WAV/MIDI), entrées, mise à l'échelle 640×480 → 400×240 | à faire |
