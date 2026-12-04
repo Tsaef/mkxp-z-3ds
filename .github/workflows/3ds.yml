@@ -65,6 +65,26 @@ jobs:
           set -o pipefail
           make -C platform/3ds 2>&1 | tee "$GITHUB_WORKSPACE/app.log"
 
+      - name: Build mkxp-z (phase A)
+        id: mkxp
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -o pipefail
+          make -C platform/3ds -f Makefile.mkxp -k -j"$(nproc)" 2>&1 | tee "$GITHUB_WORKSPACE/mkxp.log"
+
+      - name: Report mkxp-z
+        if: steps.mkxp.outcome == 'failure'
+        shell: bash
+        run: |
+          p="$GITHUB_WORKSPACE/mkxp.log"
+          syms=$(grep -o "undefined reference to \`[^']*'" "$p" | sort -u | sed "s/undefined reference to //" | tr '\n' ' ' || true)
+          if [ -n "$syms" ]; then body="SYMBOLES MANQUANTS: $syms"; else
+            body=$(grep -E "error:|fatal error" "$p" | sed -E 's|^[./]*||; s|/__w/[^ ]*/mkxp-z-3ds/||g' | sort -u | head -80 || true); fi
+          [ -n "$body" ] || body=$(tail -30 "$p")
+          body="${body//'%'/'%25'}"; body="${body//$'\n'/'%0A'}"; body="${body//$'\r'/'%0D'}"
+          echo "::error title=mkxp.log::$body"
+
       # Remonte la fin des logs en annotations : lisibles via l'API publique des check-runs.
       - name: Report failure
         if: failure()
@@ -86,5 +106,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: mkxp-z-3ds-${{ github.sha }}
-          path: platform/3ds/mkxp-z-3ds.3dsx
+          path: |
+            platform/3ds/mkxp-z-3ds.3dsx
+            platform/3ds/mkxp-z-3ds-game.3dsx
           if-no-files-found: error
