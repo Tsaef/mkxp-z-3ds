@@ -42,6 +42,11 @@ Adaptations :
 
 ## Contraintes connues
 
+- **Threads Ruby** : `Thread.new` + `join` bloque sur console. libctru crée les pthreads
+  en priorité 0x3F sur le cœur 0, et le noyau 3DS ne fait pas de préemption : le thread
+  principal (plus prioritaire) ne cède jamais la main. Pas de pipe pour le timer thread
+  non plus. Sans impact tant qu'un seul thread Ruby tourne (cas de mkxp-z).
+
 - Le PICA200 n'a pas de fragment shaders programmables : les 34 shaders GLSL de
   `shader/` doivent être réécrits en combineurs TEV ou calculés sur le CPU.
 - `miniffi` (Win32API) est désactivé sur 3DS.

@@ -18,8 +18,6 @@ static const char *test_script =
 	"puts \"pack : #{[1, 2, 3].pack('C*').unpack('C*').inspect}\"\n"
 	"GC.start\n"
 	"puts \"GC : #{GC.count} passes\"\n"
-	"t = Thread.new { 21 * 2 }\n"
-	"puts \"Thread : #{t.value}\"\n"
 	"f = Fiber.new { Fiber.yield 1; 2 }\n"
 	"puts \"Fiber : #{f.resume} #{f.resume}\"\n";
 
