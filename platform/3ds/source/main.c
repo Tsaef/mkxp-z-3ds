@@ -15,7 +15,13 @@ static const char *test_script =
 	"h = { 'Bulbizarre' => 1, 'Salameche' => 4, 'Carapuce' => 7 }\n"
 	"puts \"Hash : #{h.map { |k, v| \"#{k}=#{v}\" }.join(', ')}\"\n"
 	"puts \"Marshal : #{Marshal.load(Marshal.dump([1, 'deux', :trois])).inspect}\"\n"
-	"puts \"GC : #{GC.count} passes\"\n";
+	"puts \"pack : #{[1, 2, 3].pack('C*').unpack('C*').inspect}\"\n"
+	"GC.start\n"
+	"puts \"GC : #{GC.count} passes\"\n"
+	"t = Thread.new { 21 * 2 }\n"
+	"puts \"Thread : #{t.value}\"\n"
+	"f = Fiber.new { Fiber.yield 1; 2 }\n"
+	"puts \"Fiber : #{f.resume} #{f.resume}\"\n";
 
 static void run_ruby(void)
 {
@@ -27,6 +33,15 @@ static void run_ruby(void)
 	{
 		RUBY_INIT_STACK;
 		ruby_init();
+
+		// Comme mkxp-z : ruby_options("-e ''") charge les méthodes écrites en Ruby
+		// (Marshal.load, Array#pack, Kernel#tap...) et le prélude. Sans ça,
+		// seule la partie C de la bibliothèque standard existe.
+		char *opts[] = { (char *)"mkxp-z-3ds", (char *)"-e", (char *)"", NULL };
+		ruby_options(3, opts);
+
+		// La sortie n'est pas un terminal : sans sync, les puts restent en tampon.
+		rb_eval_string("$stdout.sync = true; $stderr.sync = true");
 
 		int state = 0;
 		rb_eval_string_protect(test_script, &state);
