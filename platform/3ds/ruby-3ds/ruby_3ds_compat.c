@@ -185,8 +185,9 @@ int __wrap_fcntl(int fd, int cmd, ...)
 	va_end(ap);
 
 	int ret = __real_fcntl(fd, cmd, arg);
-	if (ret != -1 || errno != ENOSYS)
+	if (ret != -1)
 		return ret;
+	/* Selon le pilote, l'échec peut être ENOSYS, EINVAL... : on émule dans tous les cas. */
 
 	switch (cmd) {
 	case F_GETFD: /* pas d'exec sur 3DS : FD_CLOEXEC n'a pas de sens */
@@ -198,6 +199,6 @@ int __wrap_fcntl(int fd, int cmd, ...)
 		errno = 0;
 		return 0;
 	default:
-		return -1; /* errno reste ENOSYS */
+		return -1;
 	}
 }

@@ -4,6 +4,8 @@
 
 #include <3ds.h>
 #include <stdio.h>
+#include <stdlib.h>
+#include <sys/stat.h>
 
 #define SDL_MAIN_HANDLED
 #include <SDL.h>
@@ -17,6 +19,34 @@ u32 __stacksize__ = 1024 * 1024;
 void Init_zlib(void);
 
 #define GAME_DIR "/3ds/mkxp-z-3ds/game"
+#define LOG_PATH "/3ds/mkxp-z-3ds/log.txt"
+
+// Un plantage interne de Ruby (rb_bug) affiche un rapport très long puis appelle
+// abort(), qui ramène au Homebrew Launcher. On envoie stderr dans un fichier et
+// on intercepte abort() (-Wl,--wrap=abort) pour laisser le temps de lire l'écran.
+void __real_abort(void);
+void __wrap_abort(void)
+{
+	fflush(stderr);
+	printf("\n\x1b[31mPlantage de Ruby.\x1b[0m Rapport dans\nsd:" LOG_PATH "\n");
+	FILE *log = fopen(LOG_PATH, "r");
+	if (log) {
+		// Les premières lignes du rapport contiennent la cause.
+		char line[128];
+		for (int i = 0; i < 6 && fgets(line, sizeof line, log); i++)
+			printf("%s", line);
+		fclose(log);
+	}
+	printf("\nSTART pour quitter.\n");
+	while (aptMainLoop()) {
+		hidScanInput();
+		if (hidKeysDown() & KEY_START)
+			break;
+		gspWaitForVBlank();
+	}
+	gfxExit();
+	exit(1);
+}
 
 static const char *game_script =
 	"$stdout.sync = true\n"
@@ -154,7 +184,11 @@ int main(void)
 	if (isNew3DS)
 		osSetSpeedupEnable(true); // 804 MHz + cache L2 sur New 3DS
 
-	printf("mkxp-z-3ds - jalon 2 (%s)\n\n", isNew3DS ? "New 3DS" : "Old 3DS");
+	printf("mkxp-z-3ds - jalon 2b (%s)\n\n", isNew3DS ? "New 3DS" : "Old 3DS");
+
+	mkdir("/3ds/mkxp-z-3ds", 0777);
+	if (freopen(LOG_PATH, "w", stderr))
+		setvbuf(stderr, NULL, _IONBF, 0);
 	init_sdl();
 	run_ruby();
 	printf("\nBoutons : test SDL. START pour quitter.\n");
