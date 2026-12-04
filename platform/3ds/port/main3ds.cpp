@@ -22,6 +22,9 @@
 
 #include <ruby.h>
 
+#include <exception>
+#include <stdexcept>
+
 #define BASE_DIR "/3ds/mkxp-z-3ds"
 #define GAME_DIR BASE_DIR "/game"
 #define LOG_PATH BASE_DIR "/log.txt"
@@ -108,6 +111,29 @@ extern "C" void Init_ext(void)
 	rb_provide("zlib.so");
 }
 
+// Exception C++ jamais attrapée : std::terminate() -> abort() sans message.
+// On affiche son type et son texte avant de laisser __wrap_abort prendre le relais.
+static void on_terminate()
+{
+	const char *msg = "exception inconnue";
+	std::string buf;
+	if (std::exception_ptr e = std::current_exception()) {
+		try {
+			std::rethrow_exception(e);
+		} catch (const Exception &exc) {
+			buf = "mkxp Exception : " + exc.msg;
+		} catch (const std::exception &exc) {
+			buf = std::string("std::exception : ") + exc.what();
+		} catch (...) {
+		}
+		if (!buf.empty())
+			msg = buf.c_str();
+	}
+	fprintf(stderr, "Exception C++ non attrapee : %s\n", msg);
+	printf("\x1b[31mException C++ :\x1b[0m\n%s\n", msg);
+	abort();
+}
+
 static bool fail(const char *what, const char *detail)
 {
 	printf("\x1b[31m%s\x1b[0m\n%s\n", what, detail ? detail : "");
@@ -185,6 +211,7 @@ int main(int argc, char **argv)
 	if (freopen(LOG_PATH, "w", stderr))
 		setvbuf(stderr, NULL, _IONBF, 0);
 	fprintf(stderr, "mkxp-z-3ds %s\n", BUILD_ID);
+	std::set_terminate(on_terminate);
 	threadOnException(on_cpu_exception, exc_stack + sizeof(exc_stack), WRITE_DATA_TO_HANDLER_STACK);
 
 	static char arg0[] = "sdmc:" GAME_DIR "/Game.exe";
