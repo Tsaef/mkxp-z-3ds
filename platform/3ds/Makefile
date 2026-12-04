@@ -29,7 +29,7 @@ CFLAGS   := -g -Wall -O2 -std=gnu11 -mword-relocations -ffunction-sections $(ARC
             -D__3DS__ -Iruby-3ds/include -I$(RUBY_DIR)/include -I$(RUBY_DIR)/include/arm-eabi \
             -I$(SDL2_DIR)/include/SDL2 -I$(PORTLIBS)/include -I$(LIBCTRU)/include
 CXXFLAGS := $(filter-out -std=gnu11,$(CFLAGS)) -fno-rtti -fno-exceptions -std=gnu++17
-LDFLAGS  := -specs=3dsx.specs -g $(ARCH) -Wl,-Map,$(BUILD)/$(TARGET).map
+LDFLAGS  := -specs=3dsx.specs -g $(ARCH) -Wl,--wrap=fcntl -Wl,-Map,$(BUILD)/$(TARGET).map
 RUBY_LIBS := $(RUBY_DIR)/lib/libruby-ext.a $(RUBY_DIR)/lib/libruby-static.a \
              $(wildcard $(RUBY_DIR)/lib/libenc.a $(RUBY_DIR)/lib/libtrans.a)
 LIBS     := -Wl,--start-group $(RUBY_LIBS) $(SDL2_DIR)/lib/libSDL2.a -L$(PORTLIBS)/lib -lz -lcitro3d \

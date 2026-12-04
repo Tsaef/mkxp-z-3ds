@@ -166,3 +166,38 @@ int pthread_kill(pthread_t thread, int sig)
 	(void)thread; (void)sig;
 	return 0;
 }
+
+/* ------------------------------------------------------------------------
+ * fcntl : le pilote SD de libctru ne l'implémente pas (ENOSYS). Ruby appelle
+ * fcntl(F_GETFD) à chaque ouverture de fichier et plante (rb_bug) si ça échoue.
+ * Lié avec -Wl,--wrap=fcntl : on tente le vrai fcntl, puis on émule.
+ * ---------------------------------------------------------------------- */
+#include <fcntl.h>
+#include <stdarg.h>
+
+int __real_fcntl(int fd, int cmd, ...);
+
+int __wrap_fcntl(int fd, int cmd, ...)
+{
+	va_list ap;
+	va_start(ap, cmd);
+	int arg = va_arg(ap, int);
+	va_end(ap);
+
+	int ret = __real_fcntl(fd, cmd, arg);
+	if (ret != -1 || errno != ENOSYS)
+		return ret;
+
+	switch (cmd) {
+	case F_GETFD: /* pas d'exec sur 3DS : FD_CLOEXEC n'a pas de sens */
+	case F_GETFL: /* mode d'ouverture inconnu : bloquant, lecture/écriture */
+		errno = 0;
+		return cmd == F_GETFD ? FD_CLOEXEC : O_RDWR;
+	case F_SETFD:
+	case F_SETFL:
+		errno = 0;
+		return 0;
+	default:
+		return -1; /* errno reste ENOSYS */
+	}
+}
