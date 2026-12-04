@@ -15,14 +15,17 @@ docker run --rm -v "$PWD":/src -w /src devkitpro/devkitarm make -C platform/3ds
 ```
 
 Copier `mkxp-z-3ds.3dsx` dans `sd:/3ds/` et le lancer depuis le Homebrew Launcher.
+Le jeu à tester va dans `sd:/3ds/mkxp-z-3ds/game/` (au minimum `Game.ini` et `Data/`).
+
+SDL2 est compilé depuis les sources (`scripts/build-sdl2.sh`) : devkitPro ne fournit que SDL 1.2.
 
 ## Feuille de route
 
 | Jalon | Objectif | État |
 |---|---|---|
 | 0 | Toolchain + CI, `.3dsx` qui démarre et affiche les infos console | fait (à tester sur console) |
-| 1 | Cross-compilation de Ruby (MRI 3.1) pour ARM11, `puts` depuis Ruby | compile et lie (à tester sur console) |
-| 2 | SDL2 3DS + PhysFS : lecture des fichiers d'un jeu sur la SD | à faire |
+| 1 | Cross-compilation de Ruby (MRI 3.1) pour ARM11, `puts` depuis Ruby | validé sur New 3DS |
+| 2 | SDL2 3DS + zlib : lire et décompresser `Data/Scripts.rxdata` depuis la SD | compile (à tester sur console) |
 | 3 | Backend de rendu citro3d (sprites, bitmaps, tilemap) à la place d'OpenGL | à faire |
 | 4 | Effets (ton, teinte, transitions) via combineurs TEV ou CPU | à faire |
 | 5 | Audio (OGG/WAV/MIDI), entrées, mise à l'échelle 640×480 → 400×240 | à faire |
