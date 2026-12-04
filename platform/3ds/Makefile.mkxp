@@ -62,7 +62,7 @@ ARCH := -march=armv6k -mtune=mpcore -mfloat-abi=hard -mtp=soft
 DEFS := -D__3DS__ -DMKXPZ_BUILD_3DS -DMKXPZ_VERSION=\"2.4.2-3ds\" -DHAVE_NANOSLEEP \
 	-DMKXPZ_INIT_GL_LATER -DMKXPZ_TTF_FONT=_TTF_Font -DMKXPZ_ALCDEVICE=ALCdevice \
 	-DMKXPZ_FLUIDSYNTH_SONAME=\"\" -DBUILD_ID=\"$(BUILD_ID)\"
-INCS := -Iport/include -I$(GEN) \
+INCS := -Iport/include -Iruby-3ds/include -I$(GEN) -I$(TOP) \
 	$(addprefix -I$(TOP)/, src src/audio src/crypto src/display src/display/gl src/display/libnsgif \
 		src/etc src/filesystem src/input src/net src/system src/util src/util/sigslot binding) \
 	-I$(RUBY_DIR)/include -I$(RUBY_DIR)/include/arm-eabi \

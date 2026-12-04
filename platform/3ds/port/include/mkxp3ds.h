@@ -3,6 +3,10 @@
 #ifndef MKXP3DS_H
 #define MKXP3DS_H
 
+/* ghc::filesystem : la 3DS (newlib + libctru) suit l'implémentation POSIX/Linux. */
+#define GHC_OS_DETECTED
+#define GHC_OS_LINUX
+
 #define SDL_GL_GetProcAddress mkxp3ds_GL_GetProcAddress
 #define SDL_GL_SwapWindow     mkxp3ds_GL_SwapWindow
 

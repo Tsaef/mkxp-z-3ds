@@ -19,7 +19,7 @@
 #define MKXPZ_PLATFORM MKXPZ_PLATFORM_WINDOWS
 #elif defined __APPLE__
 #define MKXPZ_PLATFORM MKXPZ_PLATFORM_MACOS
-#elif defined __linux__
+#elif defined __linux__ || defined __3DS__ /* mkxp-z-3ds : la 3DS se comporte comme un Linux minimal */
 #define MKXPZ_PLATFORM MKXPZ_PLATFORM_LINUX
 #elif defined __DragonFly__ || defined __FreeBSD__ || defined __NetBSD__ || defined __OpenBSD__
 #define MKXPZ_PLATFORM MKXPZ_PLATFORM_BSD
