@@ -24,8 +24,14 @@ jobs:
                     echo "::error title=$1 a échoué::$m"; return 1; }
           retry apt-get update -q
           retry apt-get install -y -q --no-install-recommends ruby autoconf automake bison git ca-certificates cmake
-          retry dkp-pacman -Sy --noconfirm --needed 3ds-zlib citro3d citro2d
-          echo "::warning title=paquets 3ds::$(dkp-pacman -Sl dkp-libs | awk '{print $2}' | grep '^3ds-' | tr '\n' ' ')"
+          # pkg.devkitpro.org renvoie parfois 403 aux runners GitHub : on n'installe
+          # que ce qui manque à l'image Docker.
+          echo "::warning title=paquets installés::$(dkp-pacman -Q | awk '{print $1}' | grep -E '^(3ds-|citro|libctru)' | tr '\n' ' ')"
+          missing=""
+          [ -f "$DEVKITPRO/portlibs/3ds/include/zlib.h" ] || missing="$missing 3ds-zlib"
+          [ -f "$DEVKITPRO/libctru/include/citro3d.h" ] || missing="$missing citro3d"
+          [ -f "$DEVKITPRO/libctru/include/citro2d.h" ] || missing="$missing citro2d"
+          [ -z "$missing" ] || retry dkp-pacman -Sy --noconfirm --needed $missing
 
       - name: Cache SDL2 3DS
         id: sdl-cache
