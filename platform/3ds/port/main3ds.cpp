@@ -227,7 +227,7 @@ void *__wrap_malloc(size_t n)
 	void *p = __real_malloc(n);
 	if (!p && n)
 		alloc_failed("malloc", n);
-	else if (n >= 192 * 1024)
+	else if (n >= 1024 * 1024)
 		big_alloc("malloc", n);
 	return p;
 }
@@ -236,7 +236,7 @@ void *__wrap_realloc(void *o, size_t n)
 	void *p = __real_realloc(o, n);
 	if (!p && n)
 		alloc_failed("realloc", n);
-	else if (n >= 192 * 1024)
+	else if (n >= 1024 * 1024)
 		big_alloc("realloc", n);
 	return p;
 }
@@ -282,10 +282,17 @@ extern "C" void mkxp3ds_ruby_post_init(void)
 		" path = 'Data/Scripts.rxdata'\n"
 		" (File.read('Game.ini') rescue '').each_line { |l| path = $1.strip.tr('\\\\', '/') if l =~ /^Scripts=(.*)/i }\n"
 		" File.open(path, 'rb') { |f| Marshal.load(f) }.each do |sec|\n"
-		"  next unless sec[1].to_s == 'Main'\n"
-		"  code = Zlib::Inflate.inflate(sec[2])\n"
-		"  $stderr.puts \"[scripts] ===== #{sec[1]} =====\"\n"
-		"  n = 0; code.each_line { |l| n += 1; $stderr.puts('%3d| %s' % [n, l.chomp]) if n >= 40 && n <= 130 }\n"
+		"  code = Zlib::Inflate.inflate(sec[2]) rescue next\n"
+		"  name = sec[1].to_s\n"
+		"  ranges = { 'PSystem_System' => 1..40, 'SpriteWindow' => 1725..1760 }\n"
+		"  n = 0\n"
+		"  code.each_line do |l|\n"
+		"   n += 1\n"
+		"   r = ranges[name]\n"
+		"   if (r && r.include?(n)) || l =~ /PkmnAnimations|pbLoadRxData|def load_data/\n"
+		"    $stderr.puts('[src] %s:%d| %s' % [name, n, l.chomp])\n"
+		"   end\n"
+		"  end\n"
 		" end\n"
 		" files = Dir['Data/*'].map { |f| [File.size(f), f] rescue [0, f] }.sort.reverse\n"
 		" $stderr.puts \"[data] #{files.size} fichiers, #{files.inject(0) { |t, x| t + x[0] } / 1024} Ko au total\"\n"
