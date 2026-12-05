@@ -1,0 +1,504 @@
+mkxp-z-3ds 0680bad
+dossier du jeu : /3ds/mkxp-z-3ds/game
+[etape] SDL_Init
+[etape] Config::read (mkxp.json, Game.ini)
+[etape] IMG_Init / TTF_Init
+[etape] initGLFunctions
+[gl3ds] orientation des textures cibles : A(8,56) B(56,56) C(8,8) -> x pilote les colonnes, signes colonnes +1 lignes -1
+[gl3ds] citro3d pret (VRAM libre : 5769 Ko)
+[etape] SharedState::initInstance
+Failed to load . Midi playback is disabled. 
+Primary font not found: Arial 
+[etape] scriptBinding->execute
+[scripts] RGSS2Compatibility : GetAsyncKeyState
+[scripts] SpriteWindow : Input.update
+[scripts] Messages : Input.update
+[scripts] TextEntry : pressex triggerex Input.update
+[scripts] EventScene : Input.update
+[scripts] Scene_Map : Input.update
+[scripts] ===== Scene_Controls =====
+| #==============================================================================
+| # * Scene_Controls
+| #------------------------------------------------------------------------------
+| # Muestra una pantalla de ayuda comentando los controles del teclado.
+| # Muestra con: 
+| #      pbEventScreen(ButtonEventScene)
+| #==============================================================================
+| class ButtonEventScene < EventScene
+|   def initialize(viewport=nil)
+|     super
+|     Graphics.freeze
+|     addImage(0,0,"Graphics/Pictures/helpbg")
+|     @labels=[
+|        addLabel(52*2,13*2,Graphics.width*3/4,_INTL("Para mover el personaje principal. También usado para desplazarse en los listados.")),
+|        addLabel(52*2,53*2,Graphics.width*3/4,_INTL("Usado para confirmar una selección, activar cosas y hablar con la gente.")),
+|        addLabel(52*2,93*2,Graphics.width*3/4,_INTL("Usado para salir, cancelar una selección o modo y abrir el menú del juego.")),
+|        addLabel(52*2,133*2,Graphics.width*3/4,_INTL("Mantener presionado mientras camina para correr.")),
+|        addLabel(52*2,157*2,Graphics.width*3/4,_INTL("Presionar para usar un Objeto Clave registrado."))
+|     ]
+|     @keys=[
+|        addImage(26*2,18*2,"Graphics/Pictures/helpArrowKeys"),
+|        addImage(26*2,59*2,"Graphics/Pictures/helpCkey"),
+|        addImage(26*2,99*2,"Graphics/Pictures/helpXkey"),
+|        addImage(26*2,130*2,"Graphics/Pictures/helpZkey"),
+|        addImage(26*2,154*2,"Graphics/Pictures/helpF5key")
+|     ]
+|     for key in @keys
+|       key.origin=PictureOrigin::Top
+|     end
+|     for i in 0...5      # Hace que se muestre todo (casi) inmediatamente
+|       @labels[i].moveOpacity(1,0,255)
+|       @keys[i].moveOpacity(1,0,255)
+|     end
+|     pictureWait         # Actualiza la pantalla con todos los cambios
+|     Graphics.transition(20)
+|     # Go to next screen when user presses C
+|     onCTrigger.set(method(:pbOnScreen1))
+|   end
+| 
+|   def pbOnScreen1(scene,args)
+|     # Final de la escena
+|     Graphics.freeze
+|     scene.dispose
+|     Graphics.transition(20)
+|   end
+| end
+[scripts] Scene_Movie : Input.update
+[scripts] Scene_Credits : Input.update
+[scripts] PokeBattle_Scene : Input.update
+[scripts] PokeBattle_OtherScenes : Input.update
+[scripts] PField_Field : Input.update
+[scripts] PField_HiddenMoves : Input.update
+[scripts] PField_RoamingPokemon : Input.update
+[scripts] PTrainer_NPCTrainers : Input.update
+[scripts] PItem_Items : Input.update
+[scripts] PItem_ItemEffects : Input.update
+[scripts] PItem_Mail : Input.update
+[scripts] Pokemon_Evolution : Input.update
+[scripts] Pokemon_Chatter : Input.update
+[scripts] PScreen_PauseMenu : Input.update
+[scripts] PScreen_Pokedex : Input.update
+[scripts] PScreen_PokedexNestForm : Input.update
+[scripts] PScreen_Party : Input.update
+[scripts] PScreen_Summary : Input.update
+[scripts] PScreen_Bag : Input.update
+[scripts] PScreen_Pokegear : Input.update
+[scripts] PScreen_RegionMap : Input.update
+[scripts] PScreen_Phone : Input.update
+[scripts] PScreen_Jukebox : Input.update
+[scripts] PScreen_TrainerCard : Input.update
+[scripts] PScreen_Load : Input.update
+[scripts] PScreen_Options : Input.update
+[scripts] PScreen_Storage : Input.update
+[scripts] PScreen_EggHatching : Input.update
+[scripts] PScreen_Trading : Input.update
+[scripts] PScreen_MoveRelearner : Input.update
+[scripts] PScreen_PurifyChamber : Input.update
+[scripts] PScreen_Mart : Input.update
+[scripts] PScreen_MysteryGift : Input.update
+[scripts] PScreen_HallOfFame : Input.update
+[scripts] PBattle_Safari : Input.update
+[scripts] PBattle_BugContest : Input.update
+[scripts] PBattle_OrgBattle : Input.update
+[scripts] PBattle_BattleSwap : Input.update
+[scripts] PMinigame_Duel : Input.update
+[scripts] PMinigame_TripleTriad : Input.update
+[scripts] PMinigame_SlotMachine : Input.update
+[scripts] PMinigame_VoltorbFlip : Input.update
+[scripts] PMinigame_Mining : Input.update
+[scripts] PMinigame_TilePuzzles : Input.update
+[scripts] PSystem_Controls : GetAsyncKeyState GetKeyState pressex triggerex getstate
+[scripts] ===== PSystem_Controls =====
+| def pbSameThread(wnd)
+|   return false if wnd==0
+|   processid=[0].pack('l')
+|   getCurrentThreadId=Win32API.new('kernel32','GetCurrentThreadId', '%w()','l')
+|   getWindowThreadProcessId=Win32API.new('user32','GetWindowThreadProcessId', '%w(l p)','l')
+|   threadid=getCurrentThreadId.call
+|   wndthreadid=getWindowThreadProcessId.call(wnd,processid)
+|   return (wndthreadid==threadid)
+| end
+| 
+| 
+| 
+| module Input
+|   DOWN  = 2
+|   LEFT  = 4
+|   RIGHT = 6
+|   UP    = 8
+|   A     = 11
+|   B     = 12
+|   C     = 13
+|   X     = 14
+|   Y     = 15
+|   Z     = 16
+|   L     = 17
+|   R     = 18
+|   SHIFT = 21
+|   CTRL  = 22
+|   ALT   = 23
+|   F5    = 25
+|   F6    = 26
+|   F7    = 27
+|   F8    = 28
+|   F9    = 29
+|   LeftMouseKey  = 1
+|   RightMouseKey = 2
+|  
+|   # GetAsyncKeyState or GetKeyState will work here
+|   # @GetKeyState=Win32API.new("user32", "GetAsyncKeyState", "i", "i")
+|   # @GetForegroundWindow=Win32API.new("user32", "GetForegroundWindow", "", "i")
+|   # # Returns whether a key is being pressed
+| 
+|   # def self.getstate(key)
+|   #   return (@GetKeyState.call(key)&0x8000)>0
+|   # end
+| 
+|   # def self.updateKeyState(i)
+|   #   gfw=pbSameThread(@GetForegroundWindow.call())
+|   #   if !@stateUpdated[i]
+|   #     newstate=self.getstate(i) && gfw
+|   #     @triggerstate[i]=(newstate&&@keystate[i]==0)
+|   #     @releasestate[i]=(!newstate&&@keystate[i]>0)
+|   #     @keystate[i]=newstate ? @keystate[i]+1 : 0
+|   #     @stateUpdated[i]=true
+|   #   end
+|   # end
+| 
+|   # def self.update
+|   #   if @keystate
+|   #     for i in 0...256
+|   #       # just noting that the state should be updated
+|   #       # instead of thunking to Win32 256 times
+|   #       @stateUpdated[i]=false
+|   #       if @keystate[i] > 0
+|   #         # If there is a repeat count, update anyway
+|   #         # (will normally apply only to a very few keys)
+|   #         updateKeyState(i)
+|   #       end
+|   #     end    
+|   #   else
+|   #     @stateUpdated=[]
+|   #     @keystate=[]
+|   #     @triggerstate=[]
+|   #     @releasestate=[]
+|   #     for i in 0...256
+|   #       @stateUpdated[i]=true
+|   #       @keystate[i]=self.getstate(i) ? 1 : 0
+|   #       @triggerstate[i]=false
+|   #       @releasestate[i]=false
+|   #     end
+|   #   end
+|   # end
+| 
+|   # def self.buttonToKey(button)
+|   #   case button
+|   #     when Input::DOWN
+|   #       return [0x28] # Down
+|   #     when Input::LEFT
+|   #       return [0x25] # Left
+|   #     when Input::RIGHT
+|   #       return [0x27] # Right
+|   #     when Input::UP
+|   #       return [0x26] # Up
+|   #     when Input::A
+|   #       return [0x41] # Z, Shift
+|   #     when Input::B
+|   #       return [0x58,0x1B] # X, ESC 
+|   #     when Input::C
+|   #       return [0x43,0x0d,0x20] # C, ENTER, Space
+|   #     when Input::X
+|   #       return [0x41] # A
+|   #     when Input::Y
+|   #       return [0x53] # S
+|   #     when Input::Z
+|   #       return [0x44] # D
+|   #     when Input::L
+|   #       return [0x51,0x21] # Q, Page Up
+|   #     when Input::R
+|   #       return [0x57,0x22] # W, Page Down
+|   #     when Input::SHIFT
+|   #       return [0x10] # Shift
+|   #     when Input::CTRL
+|   #       return [0x11] # Ctrl
+|   #     when Input::ALT
+|   #       return [0x12] # Alt
+|   #     when Input::F5
+|   #       return [0x74] # F5
+|   #     when Input::F6
+|   #       return [0x75] # F6
+|   #     when Input::F7
+|   #       return [0x76] # F7
+|   #     when Input::F8
+|   #       return [0x77] # F8
+|   #     when Input::F9
+|   #       return [0x78] # F9
+|   #     else
+|   #       return []
+|   #   end
+|   # end
+| 
+|   # def self.dir4
+|   #   button=0
+|   #   repeatcount=0
+|   #   if self.press?(Input::DOWN) && self.press?(Input::UP)
+|   #     return 0
+|   #   end
+|   #   if self.press?(Input::LEFT) && self.press?(Input::RIGHT)
+|   #     return 0
+|   #   end
+|   #   for b in [Input::DOWN,Input::LEFT,Input::RIGHT,Input::UP]
+|   #     rc=self.count(b)
+|   #     if rc>0
+|   #       if repeatcount==0 || rc<repeatcount
+|   #         button=b
+|   #         repeatcount=rc
+|   #       end
+|   #     end
+|   #   end
+|   #   return button
+|   # end
+| 
+|   # def self.dir8
+|   #   buttons=[]
+|   #   for b in [Input::DOWN,Input::LEFT,Input::RIGHT,Input::UP]
+|   #     rc=self.count(b)
+|   #     if rc>0
+|   #       buttons.push([b,rc])
+|   #     end
+|   #   end
+|   #   if buttons.length==0
+|   #     return 0
+|   #   elsif buttons.length==1
+|   #     return buttons[0][0]
+|   #   elsif buttons.length==2
+|   #     # since buttons sorted by button, no need to sort here
+|   #     if (buttons[0][0]==Input::DOWN && buttons[1][0]==Input::UP)
+|   #       return 0
+|   #     end
+|   #     if (buttons[0][0]==Input::LEFT && buttons[1][0]==Input::RIGHT)
+|   #       return 0
+|   #     end
+|   #   end
+|   #   buttons.sort!{|a,b| a[1]<=>b[1]}
+|   #   updown=0
+|   #   leftright=0
+|   #   for b in buttons
+|   #     if updown==0 && (b[0]==Input::UP || b[0]==Input::DOWN)
+|   #       updown=b[0]
+|   #     end
+|   #     if leftright==0 && (b[0]==Input::LEFT || b[0]==Input::RIGHT)
+|   #       leftright=b[0]
+|   #     end
+|   #   end
+|   #   if updown==Input::DOWN
+|   #     return 1 if leftright==Input::LEFT
+|   #     return 3 if leftright==Input::RIGHT
+|   #     return 2
+|   #   elsif updown==Input::UP
+|   #     return 7 if leftright==Input::LEFT
+|   #     return 9 if leftright==Input::RIGHT
+|   #     return 8
+|   #   else
+|   #     return 4 if leftright==Input::LEFT
+|   #     return 6 if leftright==Input::RIGHT
+|   #     return 0
+|   #   end
+|   # end
+| 
+|   # def self.count(button)
+|   #   for btn in self.buttonToKey(button)
+|   #     c=self.repeatcount(btn)
+|   #     return c if c>0
+|   #   end
+|   #   return 0
+|   # end
+| 
+|   # def self.release?(button)
+|   #   rc=0
+|   #   for btn in self.buttonToKey(button)
+|   #     c=self.repeatcount(btn)
+|   #     return false if c>0
+|   #     rc+=1 if self.releaseex?(btn)
+|   #   end
+|   #   return rc>0
+|   # end
+| 
+|   # def self.trigger?(button)
+|   #   return self.buttonToKey(button).any? {|item| self.triggerex?(item) }
+|   # end
+| 
+|   # def self.repeat?(button)
+|   #   return self.buttonToKey(button).any? {|item| self.repeatex?(item) }
+|   # end
+| 
+|   # def self.press?(button)
+|   #   return self.count(button)>0
+|   # end
+| 
+|   # def self.repeatex?(key)
+|   #   return false if !@keystate
+|   #   updateKeyState(key)
+|   #   return @keystate[key]==1 || (@keystate[key]>20 && (@keystate[key]&1)==0)
+|   # end
+| 
+|   # def self.releaseex?(key)
+|   #   return false if !@releasestate
+|   #   updateKeyState(key)
+|   #   return @releasestate[key]
+|   # end
+| 
+|   # def self.triggerex?(key)
+|   #   return false if !@triggerstate
+|   #   updateKeyState(key)
+|   #   return @triggerstate[key]
+|   # end
+| 
+|   # def self.repeatcount(key)
+|   #   return 0 if !@keystate
+|   #   updateKeyState(key)
+|   #   return @keystate[key]
+|   # end
+| 
+|   # def self.pressex?(key)
+|   #   return self.repeatcount(key)>0
+|   # end
+| 
+|   
+| end
+| 
+| 
+| # Requires Win32API
+| module Mouse
+|   gsm = Win32API.new('user32', 'GetSystemMetrics', 'i', 'i')
+|   @GetCursorPos = Win32API.new('user32', 'GetCursorPos', 'p', 'i')
+|   @SetCapture = Win32API.new('user32', 'SetCapture', 'p', 'i')
+|   @ReleaseCapture = Win32API.new('user32', 'ReleaseCapture', '', 'i')
+|   module_function
+|   def getMouseGlobalPos
+|     pos = [0, 0].pack('ll')
+|     if @GetCursorPos.call(pos) != 0
+|       return pos.unpack('ll')
+|     else
+|       return nil
+|     end
+|   end
+| 
+|   def screen_to_client(x, y)
+|     return nil unless x and y
+|     screenToClient = Win32API.new('user32', 'ScreenToClient', %w(l p), 'i')
+|     pos = [x, y].pack('ll')
+|     if screenToClient.call(Win32API.pbFindRgssWindow, pos) != 0
+|       return pos.unpack('ll')
+|     else
+|       return nil
+|     end
+|   end
+| 
+|   def setCapture
+|     @SetCapture.call(Win32API.pbFindRgssWindow)
+|   end
+| 
+|   def releaseCapture
+|     @ReleaseCapture.call
+|   end
+| 
+|   # Returns the position of the mouse relative to the game window.
+|   def getMousePos(catch_anywhere = false)
+|     resizeFactor=($ResizeFactor) ? $ResizeFactor : 1
+|     x, y = screen_to_client(*getMouseGlobalPos)
+|     width, height = Win32API.client_size
+|     if catch_anywhere or (x >= 0 and y >= 0 and x < width and y < height)
+|       return (x/resizeFactor).to_i, (y/resizeFactor).to_i
+|     else
+|       return nil
+|     end
+|   end
+| 
+|   def del
+|     if @oldcursor == nil
+|       return
+|     else
+|       @SetClassLong.call(Win32API.pbFindRgssWindow,-12, @oldcursor)
+|       @oldcursor = nil
+|     end
+|   end
+| end
+[scripts] Controles : triggerex Input.update
+[scripts] PSystem_Utilities NUEVO : Input.update
+[scripts] Debug : Input.update
+[scripts] TilesetEditor : Input.update
+[scripts] BattleAnimationEditor : triggerex Input.update getstate
+[scripts] Editor : triggerex Input.update
+[scripts] Compiler : Input.update
+[scripts] Titulo : Input.update
+[scripts] Map - Klein : pressex triggerex
+[scripts] Transiciones : Input.update
+[scripts] Incubadora : Input.update
+[scripts] Acentos : GetKeyboardState triggerex
+[scripts] CartelesPokemon : Input.update
+[scripts] Pokedex Mejorada : Input.update
+[scripts] Menu Mejorado : triggerex Input.update
+[scripts] FotoRemington : Input.update
+[scripts] Diploma Nuz1 : Input.update
+[scripts] Diploma Nuz2 : Input.update
+[scripts] Fondos Campos : Input.update
+[scripts] Boss : Input.update
+[scripts] Crafteo : Input.update
+[scripts] Guia Personajes : Input.update
+[scripts] Objetos Batalla : Input.update
+[scripts] DP Scripting Utilities : triggerex Input.update
+[scripts] MultiRegister : Input.update
+[scripts] Zoom : Input.update
+[scripts] Evolucion : Input.update
+[scripts] Generaentrenador : Input.update
+[scripts] Logros : Input.update
+[scripts] Cambia Habilidades : Input.update
+[scripts] Combate Inverso : Input.update
+080:PokeBattle_Battler:1336: warning: found = in conditional, should be ==
+168:PSystem_Controls:14: warning: already initialized constant DOWN
+168:PSystem_Controls:15: warning: already initialized constant LEFT
+168:PSystem_Controls:16: warning: already initialized constant RIGHT
+168:PSystem_Controls:17: warning: already initialized constant UP
+168:PSystem_Controls:18: warning: already initialized constant A
+168:PSystem_Controls:19: warning: already initialized constant B
+168:PSystem_Controls:20: warning: already initialized constant C
+168:PSystem_Controls:21: warning: already initialized constant X
+168:PSystem_Controls:22: warning: already initialized constant Y
+168:PSystem_Controls:23: warning: already initialized constant Z
+168:PSystem_Controls:24: warning: already initialized constant L
+168:PSystem_Controls:25: warning: already initialized constant R
+168:PSystem_Controls:26: warning: already initialized constant SHIFT
+168:PSystem_Controls:27: warning: already initialized constant CTRL
+168:PSystem_Controls:28: warning: already initialized constant ALT
+168:PSystem_Controls:29: warning: already initialized constant F5
+168:PSystem_Controls:30: warning: already initialized constant F6
+168:PSystem_Controls:31: warning: already initialized constant F7
+168:PSystem_Controls:32: warning: already initialized constant F8
+168:PSystem_Controls:33: warning: already initialized constant F9
+[Win32API 3DS] shell32.dll!SHGetKnownFolderPath -> -1
+[Win32API 3DS] ole32.dll!CoTaskMemFree -> 0
+[Win32API 3DS] kernel32!GetCurrentThreadId -> 1
+[Win32API 3DS] user32!FindWindowEx -> 1
+[Win32API 3DS] user32!GetWindowThreadProcessId -> 1
+[Win32API 3DS] user32!GetWindowRect -> 1
+[Win32API 3DS] user32!GetClientRect -> 1
+[Win32API 3DS] user32!SetWindowPos -> 0
+[Win32API 3DS] user32!GetSystemMetrics -> 640
+[Win32API 3DS] user32!SetWindowLong -> 0
+[Win32API 3DS] user32!ShowWindow -> 0
+PBMoves:728: warning: already initialized constant SECRETSWORD
+PBItems:660: warning: already initialized constant SASSYMINT
+[Win32API 3DS] kernel32!GetPrivateProfileString -> 0
+[input] update 1 enfonces=00000000 questions=0 boutons demandes=00000000
+[touches] 00000001 (image 463, dessins 5305)
+[input] update 464 enfonces=00002000 questions=5093 boutons demandes=18863154
+190:Transiciones:56: warning: already initialized constant VIEWPORT_HEIGHT
+190:Transiciones:57: warning: already initialized constant VIEWPORT_OFFSET
+198:LukaUtilities:670: warning: already initialized constant VIEWPORT_HEIGHT
+198:LukaUtilities:671: warning: already initialized constant VIEWPORT_OFFSET
+198:LukaUtilities:686: warning: already initialized constant USEBATTLEBASES
+CRASH CPU : data abort
+pc=0022dbe4 lr=001ca6fc sp=080ff0e8
+adresse fautive=00000000 fsr=00000005
+pile: 001ca6fc 005dec80 00428810 00421444 005d16b0 005c8690 001d410c 00428810 00428810 00421444 002006dc 005d15bc 00230b14 001dc458 001e700c 005c47a0 003f6018 0041e774 0040c36c 005aaec0 00401cbc 005dd6fc 005d15bc 005c8690
