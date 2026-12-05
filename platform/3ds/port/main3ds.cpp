@@ -84,6 +84,12 @@ extern "C" {
 u32 __stacksize__ = 1024 * 1024;
 }
 
+// Répartition de la mémoire de l'appli : par défaut ~32 Mo de mémoire linéaire
+// (textures, GPU) et le reste en tas (Ruby, mkxp). Les textures n'en utilisent
+// qu'une petite partie pour l'instant : on en rend 8 Mo au tas.
+extern "C" u32 __ctru_linear_heap_size;
+u32 __ctru_linear_heap_size = 24 * 1024 * 1024;
+
 RGSSThreadData *mkxp3ds_rtData = nullptr;
 #ifdef MKXPZ_LEGACY_RUBY
 extern "C" {

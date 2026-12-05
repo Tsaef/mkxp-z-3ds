@@ -17,6 +17,16 @@ export PATH="$DEVKITARM/bin:$DEVKITPRO/tools/bin:$PATH"
 [ -d "$SRC/.git" ] || git clone --depth 1 --branch v1_8_7_374 https://github.com/ruby/ruby "$SRC"
 [ -x "$SRC/configure" ] || (cd "$SRC" && autoconf)
 
+# Mémoire limitée (~86 Mo de tas) : Ruby 1.8 agrandit sa réserve d'objets par
+# blocs 1,8 fois plus grands à chaque fois (des dizaines de Mo d'un coup vers la
+# fin). On plafonne les blocs à 32768 objets (~640 Ko) et on déclenche le
+# ramasse-miettes plus souvent (tous les 4 Mo alloués au lieu de 8).
+if ! grep -q MKXP3DS_HEAP_CAP "$SRC/gc.c"; then
+  sed -i 's|^    if (heap_slots <= 0) heap_slots = HEAP_MIN_SLOTS;|&\n    if (heap_slots > 32768) heap_slots = 32768; /* MKXP3DS_HEAP_CAP */|' "$SRC/gc.c"
+  sed -i 's|^#define GC_MALLOC_LIMIT 8000000|#define GC_MALLOC_LIMIT 4000000|' "$SRC/gc.c"
+  grep -q MKXP3DS_HEAP_CAP "$SRC/gc.c" || { echo "patch gc.c impossible" >&2; exit 1; }
+fi
+
 ARCH="-march=armv6k -mtune=mpcore -mfloat-abi=hard -mtp=soft"
 # Code C des années 2000 : GCC 14+ refuse par défaut les déclarations implicites.
 CFLAGS_3DS="$ARCH -O2 -g -std=gnu89 -fpermissive -fno-strict-aliasing -mword-relocations \
