@@ -1,0 +1,92 @@
+mkxp-z-3ds 3061524
+dossier du jeu : /3ds/mkxp-z-3ds/game
+[etape] SDL_Init
+[etape] Config::read (mkxp.json, Game.ini)
+[etape] IMG_Init / TTF_Init
+[etape] initGLFunctions
+[gl3ds] orientation des textures cibles : A(8,56) B(56,56) C(8,8) -> x pilote les colonnes, signes colonnes +1 lignes -1
+[gl3ds] citro3d pret (VRAM libre : 5769 Ko)
+[etape] SharedState::initInstance
+Failed to load . Midi playback is disabled. 
+Primary font not found: Arial 
+[etape] scriptBinding->execute
+080:PokeBattle_Battler:1336: warning: found = in conditional, should be ==
+168:PSystem_Controls:14: warning: already initialized constant DOWN
+168:PSystem_Controls:15: warning: already initialized constant LEFT
+168:PSystem_Controls:16: warning: already initialized constant RIGHT
+168:PSystem_Controls:17: warning: already initialized constant UP
+168:PSystem_Controls:18: warning: already initialized constant A
+168:PSystem_Controls:19: warning: already initialized constant B
+168:PSystem_Controls:20: warning: already initialized constant C
+168:PSystem_Controls:21: warning: already initialized constant X
+168:PSystem_Controls:22: warning: already initialized constant Y
+168:PSystem_Controls:23: warning: already initialized constant Z
+168:PSystem_Controls:24: warning: already initialized constant L
+168:PSystem_Controls:25: warning: already initialized constant R
+168:PSystem_Controls:26: warning: already initialized constant SHIFT
+168:PSystem_Controls:27: warning: already initialized constant CTRL
+168:PSystem_Controls:28: warning: already initialized constant ALT
+168:PSystem_Controls:29: warning: already initialized constant F5
+168:PSystem_Controls:30: warning: already initialized constant F6
+168:PSystem_Controls:31: warning: already initialized constant F7
+168:PSystem_Controls:32: warning: already initialized constant F8
+168:PSystem_Controls:33: warning: already initialized constant F9
+[Win32API 3DS] shell32.dll!SHGetKnownFolderPath -> -1
+[Win32API 3DS] ole32.dll!CoTaskMemFree -> 0
+[Win32API 3DS] kernel32!GetCurrentThreadId -> 1
+[Win32API 3DS] user32!FindWindowEx -> 1
+[Win32API 3DS] user32!GetWindowThreadProcessId -> 1
+[Win32API 3DS] user32!GetWindowRect -> 1
+[Win32API 3DS] user32!GetClientRect -> 1
+[Win32API 3DS] user32!SetWindowPos -> 0
+[Win32API 3DS] user32!GetSystemMetrics -> 640
+[Win32API 3DS] user32!SetWindowLong -> 0
+[Win32API 3DS] user32!ShowWindow -> 0
+PBMoves:728: warning: already initialized constant SECRETSWORD
+PBItems:660: warning: already initialized constant SASSYMINT
+[Win32API 3DS] kernel32!GetPrivateProfileString -> 0
+[touches] 00000001
+[touches] 00000000
+[touches] 00000001
+[touches] 00000000
+[touches] 00000001
+[touches] 00000000
+[touches] 00000080
+[touches] 00000000
+[touches] 00000020
+[touches] 00000000
+[touches] 00000010
+[touches] 00000000
+[touches] 00000040
+[touches] 00000000
+[touches] 00000001
+[touches] 00000000
+[touches] 00000002
+[touches] 00000000
+[touches] 00000800
+[touches] 00000000
+[touches] 00000400
+[touches] 00000000
+[stats] Graphics.update=600 tas=31/86 Mo lineaire libre=27 Mo
+[touches] 00000001
+[touches] 00000000
+[touches] 00000001
+[touches] 00000000
+[touches] 00000001
+[touches] 00000000
+[touches] 00000001
+[touches] 00000000
+[touches] 00000001
+[touches] 00000000
+[touches] 00000002
+[touches] 00000000
+[touches] 00000002
+[touches] 00000000
+[touches] 00000080
+[touches] 00000000
+[touches] 00000080
+[touches] 00000000
+[touches] 00000080
+[touches] 00000000
+[touches] 00000080
+[touches] 00000000
