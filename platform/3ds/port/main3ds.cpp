@@ -168,6 +168,56 @@ extern "C" void __wrap_abort(void)
 // embarqué dans le binaire et évalué avant les scripts du jeu.
 #include "win32api_3ds.rb.xxd"
 
+// Échecs d'allocation : taille demandée et ligne Ruby en cours (diagnostic de
+// "[FATAL] failed to allocate memory").
+extern "C" {
+void *__real_malloc(size_t);
+void *__real_realloc(void *, size_t);
+void *__real_calloc(size_t, size_t);
+static void alloc_failed(const char *fn, size_t n)
+{
+	static bool busy = false;
+	if (busy)
+		return;
+	busy = true;
+	struct mallinfo mi = mallinfo();
+	char buf[256];
+	int len = snprintf(buf, sizeof buf, "[memoire] %s(%lu octets) a echoue : utilise %lu Ko, libre %lu Ko (plus gros bloc libre inconnu)"
+#ifdef MKXPZ_LEGACY_RUBY
+	                   " ruby %s:%d"
+#endif
+	                   "\n", fn, (unsigned long)n, (unsigned long)(mi.uordblks >> 10), (unsigned long)(mi.fordblks >> 10)
+#ifdef MKXPZ_LEGACY_RUBY
+	                   , ruby_sourcefile ? ruby_sourcefile : "?", ruby_sourceline
+#endif
+	);
+	fwrite(buf, 1, len, stderr);
+	fflush(stderr);
+	busy = false;
+}
+void *__wrap_malloc(size_t n)
+{
+	void *p = __real_malloc(n);
+	if (!p && n)
+		alloc_failed("malloc", n);
+	return p;
+}
+void *__wrap_realloc(void *o, size_t n)
+{
+	void *p = __real_realloc(o, n);
+	if (!p && n)
+		alloc_failed("realloc", n);
+	return p;
+}
+void *__wrap_calloc(size_t a, size_t b)
+{
+	void *p = __real_calloc(a, b);
+	if (!p && a && b)
+		alloc_failed("calloc", a * b);
+	return p;
+}
+}
+
 static void define_win32api(void)
 {
 	std::string code((const char *)mkxp3ds_win32api_rb, mkxp3ds_win32api_rb_len);
