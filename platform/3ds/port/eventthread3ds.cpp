@@ -98,8 +98,11 @@ void EventThread::notifyFrame()
 		printf("\x1b[s\x1b[30;1H\x1b[36mupdate %u  tas %u/%u Mo  GPU libre %u Mo\x1b[0m \x1b[u",
 		       frames, used_mb, heap_mb, lin_mb);
 		if (frames % 600 == 0)
-			fprintf(stderr, "[stats] Graphics.update=%u tas=%u/%u Mo lineaire libre=%u Mo\n",
-			        frames, used_mb, heap_mb, lin_mb);
+		{
+			extern unsigned mkxp3ds_gl_draws;
+			fprintf(stderr, "[stats] Graphics.update=%u tas=%u/%u Mo lineaire libre=%u Mo dessins=%u\n",
+			        frames, used_mb, heap_mb, lin_mb, mkxp3ds_gl_draws);
+		}
 		fflush(stdout);
 	}
 
@@ -147,7 +150,9 @@ void EventThread::notifyFrame()
 					keyStates[sc] = 1;
 	static u32 last_held = 0;
 	if (held != last_held) {
-		fprintf(stderr, "[touches] %08lx\n", (unsigned long)held);
+		extern unsigned mkxp3ds_gl_draws;
+		fprintf(stderr, "[touches] %08lx (image %u, dessins %u)\n", (unsigned long)held, frames,
+		        mkxp3ds_gl_draws);
 		last_held = held;
 	}
 

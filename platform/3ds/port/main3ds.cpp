@@ -175,6 +175,27 @@ extern "C" void mkxp3ds_ruby_post_init(void)
 	rb_provide("zlib");
 	rb_provide("zlib.so");
 	define_win32api();
+
+	// Diagnostic des touches : montre comment le jeu lit les entrées (sections de
+	// scripts qui parlent de clavier/Input, et le source de PSystem_Controls).
+	static const char dump[] =
+		"begin\n"
+		" path = 'Data/Scripts.rxdata'\n"
+		" (File.read('Game.ini') rescue '').each_line { |l| path = $1.strip.tr('\\\\', '/') if l =~ /^Scripts=(.*)/i }\n"
+		" File.open(path, 'rb') { |f| Marshal.load(f) }.each do |sec|\n"
+		"  name = sec[1].to_s; code = Zlib::Inflate.inflate(sec[2]) rescue next\n"
+		"  hits = %w(GetAsyncKeyState GetKeyState GetKeyboardState pressex triggerex Input.update getstate RAW_KEY).select { |k| code.include?(k) }\n"
+		"  $stderr.puts \"[scripts] #{name} : #{hits.join(' ')}\" unless hits.empty?\n"
+		"  if name =~ /Controls/i\n"
+		"   $stderr.puts \"[scripts] ===== #{name} =====\"\n"
+		"   code.each_line { |l| $stderr.puts '| ' + l.chomp }\n"
+		"  end\n"
+		" end\n"
+		"rescue Exception => e\n"
+		" $stderr.puts \"[scripts] diagnostic impossible : #{e.class} #{e.message}\"\n"
+		"end\n";
+	int state = 0;
+	rb_eval_string_protect(dump, &state);
 }
 
 // Exception C++ jamais attrapée : std::terminate() -> abort() sans message.

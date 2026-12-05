@@ -41,6 +41,8 @@ SHADER_SRC(hue_frag) SHADER_SRC(bitmapBlit_frag) SHADER_SRC(tilemap_frag) SHADER
 SHADER_SRC(simple_vert) SHADER_SRC(simpleColor_vert) SHADER_SRC(sprite_vert)
 SHADER_SRC(simpleMatrix_vert) SHADER_SRC(tilemap_vert) SHADER_SRC(minimal_vert)
 
+unsigned mkxp3ds_gl_draws = 0;
+
 namespace {
 
 #define LOG(...) fprintf(stderr, "[gl3ds] " __VA_ARGS__)
@@ -919,6 +921,7 @@ void draw_elements(GLenum mode, GLsizei count, GLenum type, uintptr_t offset)
 {
 	if (!c3d_ready || mode != GL_TRIANGLES || count <= 0)
 		return;
+	mkxp3ds_gl_draws++;
 	auto pit = programs.find(cur_program);
 	if (pit == programs.end())
 		return;
