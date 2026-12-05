@@ -1,0 +1,109 @@
+mkxp-z-3ds 99e7d1c
+dossier du jeu : /3ds/mkxp-z-3ds/game
+[etape] SDL_Init
+[etape] Config::read (mkxp.json, Game.ini)
+[etape] IMG_Init / TTF_Init
+[etape] initGLFunctions
+[gl3ds] orientation des textures cibles : A(8,56) B(56,56) C(8,8) -> x pilote les colonnes, signes colonnes +1 lignes -1
+[gl3ds] citro3d pret (VRAM libre : 5769 Ko)
+[etape] SharedState::initInstance
+Failed to load . Midi playback is disabled. 
+Primary font not found: Arial 
+[etape] scriptBinding->execute
+[scripts] ===== Anticriticos =====
+  1| CRIT_OVERRIDE_SWITCH = 824
+  2| FIXED_DMG_OVERRIDE_SWITCH = 825
+  3| FIXED_DMG_MOVE_FUNCTIONS = [PBMoves::SONICBOOM, PBMoves::DRAGONRAGE, 
+  4|                             PBMoves::NIGHTSHADE, PBMoves::SUPERFANG, 
+  5|                             PBMoves::COUNTER, PBMoves::MIRRORCOAT, 
+  6|                             PBMoves::METALBURST]
+  7| class PokeBattle_Move
+  8|   def isFixedDamageMove?
+  9|     return FIXED_DMG_MOVE_FUNCTIONS.include?(@id)
+ 10|   end
+ 11| 
+ 12|   alias dp_over_pbIsCritical? pbIsCritical?
+ 13|   def pbIsCritical?(attacker,opponent)
+ 14|     if $game_switches[CRIT_OVERRIDE_SWITCH] && @battle.pbOwnedByPlayer?(attacker.index)
+ 15|       return false
+ 16|     end
+ 17|     return dp_over_pbIsCritical?(attacker,opponent)
+ 18|   end
+ 19| end
+ 20| 
+ 21| class PokeBattle_Battle
+ 22|   alias dp_over_pbCanChooseMove? pbCanChooseMove?
+ 23|   def pbCanChooseMove?(idxPokemon,idxMove,showMessages,sleeptalk=false)
+ 24|     thispkmn=@battlers[idxPokemon]
+ 25|     thismove=thispkmn.moves[idxMove]
+ 26|     if $game_switches[FIXED_DMG_OVERRIDE_SWITCH] && thismove.isFixedDamageMove? && pbOwnedByPlayer?(thispkmn.index)
+ 27|       pbDisplay(_INTL("¡No puedes usar ataques de daño fijo!")) if showMessages
+ 28|       return false
+ 29|     end
+ 30|     return dp_over_pbCanChooseMove?(idxPokemon,idxMove,showMessages,sleeptalk)
+ 31|   end
+ 32| end
+ 33| 
+ 34| Events.onWildBattleEnd+=proc{|sender,e|
+ 35|   $game_switches[CRIT_OVERRIDE_SWITCH]      = false
+ 36|   $game_switches[FIXED_DMG_OVERRIDE_SWITCH] = false
+ 37| }
+ 38| 
+ 39| Events.onEndBattle+=proc {|sender,e| 
+ 40|   $game_switches[CRIT_OVERRIDE_SWITCH]      = false
+ 41|   $game_switches[FIXED_DMG_OVERRIDE_SWITCH] = false
+ 42| }
+[ruby] ramasse-miettes actif (pas de fichier sd:/3ds/mkxp-z-3ds/nogc)
+080:PokeBattle_Battler:1336: warning: found = in conditional, should be ==
+168:PSystem_Controls:14: warning: already initialized constant DOWN
+168:PSystem_Controls:15: warning: already initialized constant LEFT
+168:PSystem_Controls:16: warning: already initialized constant RIGHT
+168:PSystem_Controls:17: warning: already initialized constant UP
+168:PSystem_Controls:18: warning: already initialized constant A
+168:PSystem_Controls:19: warning: already initialized constant B
+168:PSystem_Controls:20: warning: already initialized constant C
+168:PSystem_Controls:21: warning: already initialized constant X
+168:PSystem_Controls:22: warning: already initialized constant Y
+168:PSystem_Controls:23: warning: already initialized constant Z
+168:PSystem_Controls:24: warning: already initialized constant L
+168:PSystem_Controls:25: warning: already initialized constant R
+168:PSystem_Controls:26: warning: already initialized constant SHIFT
+168:PSystem_Controls:27: warning: already initialized constant CTRL
+168:PSystem_Controls:28: warning: already initialized constant ALT
+168:PSystem_Controls:29: warning: already initialized constant F5
+168:PSystem_Controls:30: warning: already initialized constant F6
+168:PSystem_Controls:31: warning: already initialized constant F7
+168:PSystem_Controls:32: warning: already initialized constant F8
+168:PSystem_Controls:33: warning: already initialized constant F9
+[Win32API 3DS] shell32.dll!SHGetKnownFolderPath -> -1
+[Win32API 3DS] ole32.dll!CoTaskMemFree -> 0
+[Win32API 3DS] kernel32!GetCurrentThreadId -> 1
+[Win32API 3DS] user32!FindWindowEx -> 1
+[Win32API 3DS] user32!GetWindowThreadProcessId -> 1
+[Win32API 3DS] user32!GetWindowRect -> 1
+[Win32API 3DS] user32!GetClientRect -> 1
+[Win32API 3DS] user32!SetWindowPos -> 0
+[Win32API 3DS] user32!GetSystemMetrics -> 640
+[Win32API 3DS] user32!SetWindowLong -> 0
+[Win32API 3DS] user32!ShowWindow -> 0
+PBMoves:728: warning: already initialized constant SECRETSWORD
+PBItems:660: warning: already initialized constant SASSYMINT
+[Win32API 3DS] kernel32!GetPrivateProfileString -> 0
+[input] update 1 enfonces=00000000 questions=0 boutons demandes=00000000
+[stats] Graphics.update=600 tas=31/86 Mo lineaire libre=27 Mo dessins=6812
+[input] update 600 enfonces=00000000 questions=6589 boutons demandes=18863154
+[touches] 00000001 (image 1144, dessins 12796)
+[input] update 1145 enfonces=00002000 questions=5995 boutons demandes=18863154
+190:Transiciones:56: warning: already initialized constant VIEWPORT_HEIGHT
+190:Transiciones:57: warning: already initialized constant VIEWPORT_OFFSET
+198:LukaUtilities:670: warning: already initialized constant VIEWPORT_HEIGHT
+198:LukaUtilities:671: warning: already initialized constant VIEWPORT_OFFSET
+198:LukaUtilities:686: warning: already initialized constant USEBATTLEBASES
+[Win32API 3DS] kernel32.dll!GetCurrentProcess -> 0
+[Win32API 3DS] kernel32.dll!SetPriorityClass -> 0
+[touches] 00000000 (image 1145, dessins 12797)
+[memoire] malloc(120 octets) a echoue : utilise 86681 Ko, libre 1446 Ko (plus gros bloc libre inconnu) ruby 261:Main:100
+[memoire] malloc(120 octets) a echoue : utilise 86599 Ko, libre 1527 Ko (plus gros bloc libre inconnu) ruby 261:Main:100
+[memoire] malloc(35 octets) a echoue : utilise 86600 Ko, libre 1527 Ko (plus gros bloc libre inconnu) ruby 050:SpriteWindow:1743
+[memoire] malloc(35 octets) a echoue : utilise 86600 Ko, libre 1527 Ko (plus gros bloc libre inconnu) ruby 050:SpriteWindow:1743
+[FATAL] failed to allocate memory
