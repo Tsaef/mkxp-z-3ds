@@ -153,43 +153,17 @@ extern "C" void __wrap_abort(void)
 	exit(1);
 }
 
-// Win32API / MiniFFI factice : les jeux RPG Maker appellent parfois des DLL Windows
-// (user32, kernel32...). Sur 3DS, les appels ne font rien et renvoient 0. Chaque
-// fonction est signalée une fois dans le journal.
-static VALUE miniffi_init(int argc, VALUE *argv, VALUE self)
-{
-	// API compatible Ruby 1.8 et 3.x (pas de rb_sprintf en 1.8).
-	VALUE desc = rb_str_dup(argc > 0 ? rb_obj_as_string(argv[0]) : rb_str_new2("?"));
-	rb_str_cat2(desc, "!");
-	rb_str_append(desc, argc > 1 ? rb_obj_as_string(argv[1]) : rb_str_new2("?"));
-	rb_iv_set(self, "@mkxp3ds_desc", desc);
-	return self;
-}
+// Win32API / MiniFFI pour la 3DS : écrit en Ruby (port/ruby/win32api_3ds.rb),
+// embarqué dans le binaire et évalué avant les scripts du jeu.
+#include "win32api_3ds.rb.xxd"
 
-static VALUE miniffi_call(int argc, VALUE *argv, VALUE self)
+static void define_win32api(void)
 {
-	(void)argc;
-	(void)argv;
-	static VALUE seen = Qnil;
-	if (NIL_P(seen)) {
-		seen = rb_hash_new();
-		rb_gc_register_address(&seen);
-	}
-	VALUE desc = rb_iv_get(self, "@mkxp3ds_desc");
-	if (!NIL_P(desc) && NIL_P(rb_hash_lookup(seen, desc))) {
-		rb_hash_aset(seen, desc, Qtrue);
-		fprintf(stderr, "[Win32API factice] %s\n", StringValueCStr(desc));
-	}
-	return INT2FIX(0);
-}
-
-static void define_miniffi(void)
-{
-	VALUE c = rb_define_class("MiniFFI", rb_cObject);
-	rb_define_method(c, "initialize", RUBY_METHOD_FUNC(miniffi_init), -1);
-	rb_define_method(c, "call", RUBY_METHOD_FUNC(miniffi_call), -1);
-	rb_define_alias(c, "Call", "call");
-	rb_define_const(rb_cObject, "Win32API", c);
+	std::string code((const char *)mkxp3ds_win32api_rb, mkxp3ds_win32api_rb_len);
+	int state = 0;
+	rb_eval_string_protect(code.c_str(), &state);
+	if (state)
+		fprintf(stderr, "win32api_3ds.rb : erreur %d au chargement\n", state);
 }
 
 // Extensions Ruby liées en statique + Win32API factice. Appelé par binding-mri.cpp
@@ -200,7 +174,7 @@ extern "C" void mkxp3ds_ruby_post_init(void)
 	Init_zlib();
 	rb_provide("zlib");
 	rb_provide("zlib.so");
-	define_miniffi();
+	define_win32api();
 }
 
 // Exception C++ jamais attrapée : std::terminate() -> abort() sans message.
