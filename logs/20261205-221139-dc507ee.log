@@ -1,0 +1,142 @@
+mkxp-z-3ds dc507ee
+dossier du jeu : /3ds/mkxp-z-3ds/game
+[etape] SDL_Init
+[etape] Config::read (mkxp.json, Game.ini)
+[etape] IMG_Init / TTF_Init
+[etape] initGLFunctions
+[gl3ds] orientation des textures cibles : A(8,56) B(56,56) C(8,8) -> x pilote les colonnes, signes colonnes +1 lignes -1
+[gl3ds] citro3d pret (VRAM libre : 5769 Ko)
+[etape] SharedState::initInstance
+Failed to load . Midi playback is disabled. 
+Primary font not found: Arial 
+[etape] scriptBinding->execute
+[scripts] ===== Main =====
+ 40| 
+ 41| 
+ 42| 
+ 43| def pbCallTitle #:nodoc:
+ 44|   if $DEBUG
+ 45|     return Scene_DebugIntro.new
+ 46|   else
+ 47|     # First parameter is an array of images in the Titles
+ 48|     # directory without a file extension, to show before the
+ 49|     # actual title screen.  Second parameter is the actual
+ 50|     # title screen filename, also in Titles with no extension.
+ 51|     return Scene_Intro.new(['intro1'], 'splash') 
+ 52|   end
+ 53| end
+ 54| 
+ 55| def mainFunction #:nodoc:
+ 56|   if $DEBUG
+ 57|     pbCriticalCode { mainFunctionDebug }
+ 58|   else
+ 59|     mainFunctionDebug
+ 60|   end
+ 61|   return 1
+ 62| end
+ 63| 
+ 64| def mainFunctionDebug #:nodoc:
+ 65|   begin
+ 66|     getCurrentProcess=Win32API.new("kernel32.dll","GetCurrentProcess","","l")
+ 67|     setPriorityClass=Win32API.new("kernel32.dll","SetPriorityClass",%w(l i),"")
+ 68|     setPriorityClass.call(getCurrentProcess.call(),32768) # "Above normal" priority class
+ 69|     $data_animations    = pbLoadRxData("Data/Animations")
+ 70|     $data_tilesets      = pbLoadRxData("Data/Tilesets")
+ 71|     $data_common_events = pbLoadRxData("Data/CommonEvents")
+ 72|     $data_system        = pbLoadRxData("Data/System")
+ 73|     $game_system        = Game_System.new
+ 74|     setScreenBorderName("border") # Sets image file for the border
+ 75|     Graphics.update
+ 76|     Graphics.freeze
+ 77|     
+ 78| #    $PokemonSystem.gameControls = Keys.defaultControls if $PokemonSystem
+ 79|     
+ 80|     $scene = pbCallTitle
+ 81|     while $scene != nil
+ 82|       $scene.main
+ 83|     end
+ 84|     Graphics.transition(20)
+ 85|   rescue Hangup
+ 86|     pbEmergencySave
+ 87|     raise
+ 88|   end
+ 89| end
+ 90| 
+ 91| loop do
+ 92|   retval=mainFunction
+ 93|   if retval==0 # failed
+ 94|     loop do
+ 95|       Graphics.update
+ 96|     end
+ 97|   elsif retval==1 # ended successfully
+ 98|     break
+ 99|   end
+100| end
+[data] 560 fichiers, 53078 Ko au total
+[data] 12490 Ko Data/PkmnAnimations.rxdata
+[data] 11447 Ko Data/Game.exe
+[data] 4117 Ko Data/french.dat
+[data] 3161 Ko Data/messages.dat
+[data] 1771 Ko Data/Tilesets.rxdata
+[data] 1441 Ko Data/TilesetsTemp.rxdata
+[data] 1006 Ko Data/Scripts.rxdata
+[data] 276 Ko Data/CommonEvents.rxdata
+[data] 241 Ko Data/EditorScripts.rxdata
+[data] 157 Ko Data/Map321.rxdata
+[data] 145 Ko Data/Map090.rxdata
+[data] 142 Ko Data/Map314.rxdata
+[data] 122 Ko Data/Map024.rxdata
+[data] 115 Ko Data/Map408.rxdata
+[data] 109 Ko Data/items.dat
+[ruby] ramasse-miettes actif (pas de fichier sd:/3ds/mkxp-z-3ds/nogc)
+080:PokeBattle_Battler:1336: warning: found = in conditional, should be ==
+168:PSystem_Controls:14: warning: already initialized constant DOWN
+168:PSystem_Controls:15: warning: already initialized constant LEFT
+168:PSystem_Controls:16: warning: already initialized constant RIGHT
+168:PSystem_Controls:17: warning: already initialized constant UP
+168:PSystem_Controls:18: warning: already initialized constant A
+168:PSystem_Controls:19: warning: already initialized constant B
+168:PSystem_Controls:20: warning: already initialized constant C
+168:PSystem_Controls:21: warning: already initialized constant X
+168:PSystem_Controls:22: warning: already initialized constant Y
+168:PSystem_Controls:23: warning: already initialized constant Z
+168:PSystem_Controls:24: warning: already initialized constant L
+168:PSystem_Controls:25: warning: already initialized constant R
+168:PSystem_Controls:26: warning: already initialized constant SHIFT
+168:PSystem_Controls:27: warning: already initialized constant CTRL
+168:PSystem_Controls:28: warning: already initialized constant ALT
+168:PSystem_Controls:29: warning: already initialized constant F5
+168:PSystem_Controls:30: warning: already initialized constant F6
+168:PSystem_Controls:31: warning: already initialized constant F7
+168:PSystem_Controls:32: warning: already initialized constant F8
+168:PSystem_Controls:33: warning: already initialized constant F9
+[Win32API 3DS] shell32.dll!SHGetKnownFolderPath -> -1
+[Win32API 3DS] ole32.dll!CoTaskMemFree -> 0
+[Win32API 3DS] kernel32!GetCurrentThreadId -> 1
+[Win32API 3DS] user32!FindWindowEx -> 1
+[Win32API 3DS] user32!GetWindowThreadProcessId -> 1
+[Win32API 3DS] user32!GetWindowRect -> 1
+[Win32API 3DS] user32!GetClientRect -> 1
+[Win32API 3DS] user32!SetWindowPos -> 0
+[Win32API 3DS] user32!GetSystemMetrics -> 640
+[Win32API 3DS] user32!SetWindowLong -> 0
+[Win32API 3DS] user32!ShowWindow -> 0
+PBMoves:728: warning: already initialized constant SECRETSWORD
+PBItems:660: warning: already initialized constant SASSYMINT
+[Win32API 3DS] kernel32!GetPrivateProfileString -> 0
+[input] update 1 enfonces=00000000 questions=0 boutons demandes=00000000
+[touches] 00000001 (image 262, dessins 3094)
+[input] update 263 enfonces=00002000 questions=2882 boutons demandes=18863154
+190:Transiciones:56: warning: already initialized constant VIEWPORT_HEIGHT
+190:Transiciones:57: warning: already initialized constant VIEWPORT_OFFSET
+198:LukaUtilities:670: warning: already initialized constant VIEWPORT_HEIGHT
+198:LukaUtilities:671: warning: already initialized constant VIEWPORT_OFFSET
+198:LukaUtilities:686: warning: already initialized constant USEBATTLEBASES
+[Win32API 3DS] kernel32.dll!GetCurrentProcess -> 0
+[Win32API 3DS] kernel32.dll!SetPriorityClass -> 0
+[touches] 00000000 (image 263, dessins 3095)
+[memoire] malloc(108 octets) a echoue : utilise 86572 Ko, libre 1555 Ko (plus gros bloc libre inconnu) ruby 261:Main:100
+[memoire] malloc(108 octets) a echoue : utilise 86491 Ko, libre 1636 Ko (plus gros bloc libre inconnu) ruby 261:Main:100
+[memoire] malloc(64 octets) a echoue : utilise 86491 Ko, libre 1636 Ko (plus gros bloc libre inconnu) ruby 050:SpriteWindow:1743
+[memoire] malloc(64 octets) a echoue : utilise 86491 Ko, libre 1636 Ko (plus gros bloc libre inconnu) ruby 050:SpriteWindow:1743
+[FATAL] failed to allocate memory
