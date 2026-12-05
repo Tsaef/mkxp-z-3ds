@@ -207,6 +207,9 @@ static bool run(int argc, char **argv)
 	step("Config::read (mkxp.json, Game.ini)");
 	Config conf;
 	conf.read(argc, argv);
+	// Le cache de chemins indexe tous les fichiers du jeu au démarrage (des milliers
+	// pour Pokémon Z) : très lent sur la SD, et inutile car FAT32 ignore la casse.
+	conf.pathCache = false;
 	printf("Jeu : %s (RGSS%d)\n", conf.game.title.c_str(), conf.rgssVersion);
 
 	step("IMG_Init / TTF_Init");
