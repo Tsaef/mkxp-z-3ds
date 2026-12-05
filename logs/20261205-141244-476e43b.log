@@ -1,0 +1,27 @@
+mkxp-z-3ds 476e43b
+dossier du jeu : /3ds/mkxp-z-3ds/game
+[etape] SDL_Init
+[etape] Config::read (mkxp.json, Game.ini)
+[etape] IMG_Init / TTF_Init
+[etape] initGLFunctions
+[etape] SharedState::initInstance
+Failed to load . Midi playback is disabled. 
+Primary font not found: Arial 
+[etape] scriptBinding->execute
+<main>: warning: pipe creation failed for timer: Function not implemented, scheduling broken
+005:Sockets:539: warning: encountered \r in middle of line, treated as a mere space
+016:Game_Map_Resolution:57: warning: encountered \r in middle of line, treated as a mere space
+044:Audio:375: warning: encountered \r in middle of line, treated as a mere space
+-e:in `eval': 046:AudioUtilities:919: syntax error, unexpected ':', expecting `then' or ',' or ';' or '\n'
+  when 0: # dialtone
+        ^
+046:AudioUtilities:921: syntax error, unexpected `when', expecting `end'
+  when 1: # busy
+  ^~~~
+046:AudioUtilities:926: syntax error, unexpected `when', expecting `end'
+  when 2: # ringback
+  ^~~~
+046:AudioUtilities:931: syntax error, unexpected `when', expecting `end'
+  when 3: # callfailed
+  ^~~~
+046:AudioUtilities:937: syntax error, unexpected `end', expecting end-of-input (SyntaxError) 
