@@ -1,0 +1,15 @@
+mkxp-z-3ds ba31744
+dossier du jeu : /3ds/mkxp-z-3ds/game
+[etape] SDL_Init
+[etape] Config::read (mkxp.json, Game.ini)
+[etape] IMG_Init / TTF_Init
+[etape] initGLFunctions
+[etape] SharedState::initInstance
+Failed to load . Midi playback is disabled. 
+Primary font not found: Arial 
+[etape] scriptBinding->execute
+<main>: warning: pipe creation failed for timer: Function not implemented, scheduling broken
+004:Win32API:3:in `initialize': wrong number of arguments (given 4, expected 0) (ArgumentError)
+	from 004:Win32API:3:in `new'
+	from 004:Win32API:3:in `<class:Win32API>'
+	from 004:Win32API:1:in `<main>' 
