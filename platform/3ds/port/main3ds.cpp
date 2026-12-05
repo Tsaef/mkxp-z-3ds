@@ -202,11 +202,33 @@ static void alloc_failed(const char *fn, size_t n)
 	fflush(stderr);
 	busy = false;
 }
+static void big_alloc(const char *fn, size_t n)
+{
+	static bool busy = false;
+	if (busy)
+		return;
+	busy = true;
+	struct mallinfo mi = mallinfo();
+	char buf[200];
+	int len = snprintf(buf, sizeof buf, "[gros bloc] %s(%lu Ko) tas %lu Mo"
+#ifdef MKXPZ_LEGACY_RUBY
+	                   " ruby %s:%d"
+#endif
+	                   "\n", fn, (unsigned long)(n >> 10), (unsigned long)(mi.uordblks >> 20)
+#ifdef MKXPZ_LEGACY_RUBY
+	                   , ruby_sourcefile ? ruby_sourcefile : "?", ruby_sourceline
+#endif
+	);
+	fwrite(buf, 1, len, stderr);
+	busy = false;
+}
 void *__wrap_malloc(size_t n)
 {
 	void *p = __real_malloc(n);
 	if (!p && n)
 		alloc_failed("malloc", n);
+	else if (n >= 192 * 1024)
+		big_alloc("malloc", n);
 	return p;
 }
 void *__wrap_realloc(void *o, size_t n)
@@ -214,6 +236,8 @@ void *__wrap_realloc(void *o, size_t n)
 	void *p = __real_realloc(o, n);
 	if (!p && n)
 		alloc_failed("realloc", n);
+	else if (n >= 192 * 1024)
+		big_alloc("realloc", n);
 	return p;
 }
 void *__wrap_calloc(size_t a, size_t b)
@@ -276,6 +300,15 @@ extern "C" void mkxp3ds_ruby_post_init(void)
 	// fait grossir le tas de plus de 256 Ko est noté dans le journal.
 	rb_define_global_function("mkxp3ds_heap_kb", (VALUE (*)(ANYARGS))mkxp3ds_heap_kb, 0);
 	static const char memhook[] =
+		"class Bitmap\n"
+		" alias_method :mkxp3ds_orig_init, :initialize\n"
+		" def initialize(*a)\n"
+		"  before = mkxp3ds_heap_kb\n"
+		"  mkxp3ds_orig_init(*a)\n"
+		"  after = mkxp3ds_heap_kb\n"
+		"  $stderr.puts \"[memoire] Bitmap.new(#{a.inspect[0, 60]}) #{width}x#{height} : +#{after - before} Ko (tas #{after / 1024} Mo)\" if after - before > 128\n"
+		" end\n"
+		"end\n"
 		"class << Marshal\n"
 		" alias_method :mkxp3ds_orig_load, :load\n"
 		" def load(*a, &b)\n"
