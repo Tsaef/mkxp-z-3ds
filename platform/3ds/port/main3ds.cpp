@@ -153,6 +153,44 @@ extern "C" void __wrap_abort(void)
 	exit(1);
 }
 
+// Win32API / MiniFFI factice : les jeux RPG Maker appellent parfois des DLL Windows
+// (user32, kernel32...). Sur 3DS, les appels ne font rien et renvoient 0. Chaque
+// fonction est signalée une fois dans le journal.
+static VALUE miniffi_init(int argc, VALUE *argv, VALUE self)
+{
+	VALUE dll = argc > 0 ? rb_obj_as_string(argv[0]) : rb_str_new_cstr("?");
+	VALUE fn = argc > 1 ? rb_obj_as_string(argv[1]) : rb_str_new_cstr("?");
+	VALUE desc = rb_sprintf("%" PRIsVALUE "!%" PRIsVALUE, dll, fn);
+	rb_iv_set(self, "@mkxp3ds_desc", desc);
+	return self;
+}
+
+static VALUE miniffi_call(int argc, VALUE *argv, VALUE self)
+{
+	(void)argc;
+	(void)argv;
+	static VALUE seen = Qnil;
+	if (NIL_P(seen)) {
+		seen = rb_hash_new();
+		rb_gc_register_address(&seen);
+	}
+	VALUE desc = rb_iv_get(self, "@mkxp3ds_desc");
+	if (!NIL_P(desc) && NIL_P(rb_hash_lookup(seen, desc))) {
+		rb_hash_aset(seen, desc, Qtrue);
+		fprintf(stderr, "[Win32API factice] %s\n", StringValueCStr(desc));
+	}
+	return INT2FIX(0);
+}
+
+static void define_miniffi(void)
+{
+	VALUE c = rb_define_class("MiniFFI", rb_cObject);
+	rb_define_method(c, "initialize", RUBY_METHOD_FUNC(miniffi_init), -1);
+	rb_define_method(c, "call", RUBY_METHOD_FUNC(miniffi_call), -1);
+	rb_define_alias(c, "Call", "call");
+	rb_define_const(rb_cObject, "Win32API", c);
+}
+
 // Extensions Ruby liées en statique. Remplace l'Init_ext vide de libruby-static
 // (dmyext.o) : appelé par ruby_options(), avant le chargement des scripts.
 extern "C" void Init_zlib(void);
@@ -161,6 +199,7 @@ extern "C" void Init_ext(void)
 	Init_zlib();
 	rb_provide("zlib");
 	rb_provide("zlib.so");
+	define_miniffi();
 }
 
 // Exception C++ jamais attrapée : std::terminate() -> abort() sans message.
