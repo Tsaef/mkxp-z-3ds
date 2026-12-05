@@ -1123,7 +1123,9 @@ static void showExc(VALUE exc, const BacktraceData &btData) {
                           bt0, exc, name);
 #else
     // Ruby 1.9's version of this function needs char*
-    RSTRING_PTR(bt0), RSTRING_PTR(exc), RSTRING_PTR(name));
+    // (exc est une exception, pas une String : on passe par to_s)
+    RSTRING_PTR(rb_obj_as_string(bt0)), RSTRING_PTR(rb_obj_as_string(exc)),
+    RSTRING_PTR(rb_obj_as_string(name)));
 #endif
     /* omit "useless" last entry (from ruby:1:in `eval') */
     for (long i = 1, btlen = RARRAY_LEN(bt) - 1; i < btlen; ++i)
@@ -1131,7 +1133,7 @@ static void showExc(VALUE exc, const BacktraceData &btData) {
 #if RAPI_MAJOR >= 2
                     rb_ary_entry(bt, i));
 #else
-    RSTRING_PTR(rb_ary_entry(bt, i)));
+    RSTRING_PTR(rb_obj_as_string(rb_ary_entry(bt, i))));
 #endif
     Debug() << StringValueCStr(ds);
     

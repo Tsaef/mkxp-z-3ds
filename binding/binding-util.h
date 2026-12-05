@@ -23,6 +23,8 @@
 #define BINDING_UTIL_H
 
 #include <ruby.h>
+#include <stdarg.h>
+#include <stdio.h>
 #ifndef MKXPZ_LEGACY_RUBY
 #include <ruby/version.h>
 #else
@@ -457,17 +459,45 @@ inline void rb_check_argc(int actual, int expected) {
 
 #if RAPI_MAJOR < 2
 static inline void rb_error_arity(int argc, int min, int max) {
-    if (argc > max || argc < min)
-        rb_raise(rb_eArgError, "Finish me! rb_error_arity()"); // TODO
+    if (argc > max || argc < min) {
+        if (min == max)
+            rb_raise(rb_eArgError, "wrong number of arguments (%d for %d)", argc, min);
+        else if (max < 0)
+            rb_raise(rb_eArgError, "wrong number of arguments (%d for %d+)", argc, min);
+        else
+            rb_raise(rb_eArgError, "wrong number of arguments (%d for %d..%d)", argc, min, max);
+    }
 }
 
 #if RAPI_MINOR < 9
+/* Ruby 1.8 n'a ni rb_sprintf ni rb_str_catf. Implémentation via vsnprintf
+ * (en 1.8, PRIsVALUE vaut "s" et les appelants passent des char*). */
+static inline VALUE mkxpz_legacy_vformat(const char *fmt, va_list ap) {
+    va_list ap2;
+    va_copy(ap2, ap);
+    int len = vsnprintf(NULL, 0, fmt, ap2);
+    va_end(ap2);
+    if (len < 0)
+        return rb_str_new2("");
+    VALUE str = rb_str_new(NULL, len);
+    vsnprintf(RSTRING_PTR(str), len + 1, fmt, ap);
+    return str;
+}
+
 static inline VALUE rb_sprintf(const char *fmt, ...) {
-    return rb_str_new2("Finish me! rb_sprintf()"); // TODO
+    va_list ap;
+    va_start(ap, fmt);
+    VALUE str = mkxpz_legacy_vformat(fmt, ap);
+    va_end(ap);
+    return str;
 }
 
 static inline VALUE rb_str_catf(VALUE obj, const char *fmt, ...) {
-    return rb_str_new2("Finish me! rb_str_catf()"); // TODO
+    va_list ap;
+    va_start(ap, fmt);
+    VALUE str = mkxpz_legacy_vformat(fmt, ap);
+    va_end(ap);
+    return rb_str_append(obj, str);
 }
 
 static inline VALUE rb_file_open_str(VALUE filename, const char *mode) {
