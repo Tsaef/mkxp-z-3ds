@@ -9,6 +9,7 @@
 #include <3ds.h>
 #include <stdio.h>
 #include <string.h>
+#include <malloc.h>
 
 uint8_t EventThread::keyStates[SDL_NUM_SCANCODES];
 EventThread::ControllerState EventThread::controllerState;
@@ -87,9 +88,18 @@ void EventThread::notifyFrame()
 	// mémoire libre, pour voir que les scripts tournent.
 	static unsigned frames = 0;
 	if (++frames % 30 == 0) {
-		u32 free_kb = osGetMemRegionFree(MEMREGION_APPLICATION) / 1024;
-		printf("\x1b[s\x1b[30;1H\x1b[36mGraphics.update : %u  RAM libre : %lu Mo\x1b[0m  \x1b[u",
-		       frames, (unsigned long)(free_kb / 1024));
+		// newlib réserve tout le tas au démarrage : on mesure l'occupation réelle
+		// (mallinfo) et la mémoire linéaire libre (textures GPU).
+		struct mallinfo mi = mallinfo();
+		extern char *fake_heap_start, *fake_heap_end;
+		unsigned heap_mb = (unsigned)((fake_heap_end - fake_heap_start) >> 20);
+		unsigned used_mb = (unsigned)(mi.uordblks >> 20);
+		unsigned lin_mb = (unsigned)(linearSpaceFree() >> 20);
+		printf("\x1b[s\x1b[30;1H\x1b[36mupdate %u  tas %u/%u Mo  GPU libre %u Mo\x1b[0m \x1b[u",
+		       frames, used_mb, heap_mb, lin_mb);
+		if (frames % 600 == 0)
+			fprintf(stderr, "[stats] Graphics.update=%u tas=%u/%u Mo lineaire libre=%u Mo\n",
+			        frames, used_mb, heap_mb, lin_mb);
 		fflush(stdout);
 	}
 
