@@ -120,6 +120,37 @@ void EventThread::notifyFrame()
 	set_button(SDL_CONTROLLER_BUTTON_DPAD_LEFT, held, KEY_DLEFT);
 	set_button(SDL_CONTROLLER_BUTTON_DPAD_RIGHT, held, KEY_DRIGHT);
 
+	// Clavier virtuel : les jeux Essentials lisent souvent le clavier directement
+	// (Input.pressex? / touches configurables), pas la manette.
+	static const struct { u32 key; SDL_Scancode sc[3]; } kb[] = {
+		{ KEY_A, { SDL_SCANCODE_C, SDL_SCANCODE_RETURN, SDL_SCANCODE_SPACE } },  // valider
+		{ KEY_B, { SDL_SCANCODE_X, SDL_SCANCODE_ESCAPE, SDL_SCANCODE_UNKNOWN } }, // annuler / menu
+		{ KEY_X, { SDL_SCANCODE_Z, SDL_SCANCODE_UNKNOWN, SDL_SCANCODE_UNKNOWN } }, // action spéciale
+		{ KEY_Y, { SDL_SCANCODE_LSHIFT, SDL_SCANCODE_UNKNOWN, SDL_SCANCODE_UNKNOWN } },
+		{ KEY_L, { SDL_SCANCODE_Q, SDL_SCANCODE_PAGEUP, SDL_SCANCODE_UNKNOWN } },
+		{ KEY_R, { SDL_SCANCODE_W, SDL_SCANCODE_PAGEDOWN, SDL_SCANCODE_UNKNOWN } },
+		{ KEY_START, { SDL_SCANCODE_RETURN, SDL_SCANCODE_UNKNOWN, SDL_SCANCODE_UNKNOWN } },
+		{ KEY_SELECT, { SDL_SCANCODE_ESCAPE, SDL_SCANCODE_UNKNOWN, SDL_SCANCODE_UNKNOWN } },
+		{ KEY_UP, { SDL_SCANCODE_UP, SDL_SCANCODE_UNKNOWN, SDL_SCANCODE_UNKNOWN } },
+		{ KEY_DOWN, { SDL_SCANCODE_DOWN, SDL_SCANCODE_UNKNOWN, SDL_SCANCODE_UNKNOWN } },
+		{ KEY_LEFT, { SDL_SCANCODE_LEFT, SDL_SCANCODE_UNKNOWN, SDL_SCANCODE_UNKNOWN } },
+		{ KEY_RIGHT, { SDL_SCANCODE_RIGHT, SDL_SCANCODE_UNKNOWN, SDL_SCANCODE_UNKNOWN } },
+	};
+	for (const auto &m : kb)
+		for (SDL_Scancode sc : m.sc)
+			if (sc != SDL_SCANCODE_UNKNOWN)
+				keyStates[sc] = 0;
+	for (const auto &m : kb)
+		if (held & m.key)
+			for (SDL_Scancode sc : m.sc)
+				if (sc != SDL_SCANCODE_UNKNOWN)
+					keyStates[sc] = 1;
+	static u32 last_held = 0;
+	if (held != last_held) {
+		fprintf(stderr, "[touches] %08lx\n", (unsigned long)held);
+		last_held = held;
+	}
+
 	// Stick circulaire (+-156 environ) -> axes SDL (+-32767), Y vers le bas.
 	circlePosition cp;
 	hidCircleRead(&cp);
