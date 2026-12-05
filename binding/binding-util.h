@@ -177,6 +177,11 @@ return Data_Wrap_Struct(klass, 0, free, 0);                                \
 
 #define PRIsVALUE "s"
 
+#if RAPI_MINOR < 9
+#define RB_INT2FIX(i) INT2FIX(i)
+#define rb_get_argv() rb_const_get(rb_cObject, rb_intern("ARGV"))
+#endif
+
 #endif
 
 #if RAPI_FULL < 220
@@ -539,7 +544,7 @@ if (NIL_P(propObj))                                                        \
 prop = 0;                                                                \
 else                                                                       \
 prop = getPrivateDataCheck<PropKlass>(propObj, PropKlass##Type);         \
-k->set##PropName(prop)                                                     \
+k->set##PropName(prop);                                                    \
 rb_iv_set(self, prop_iv, propObj);                                         \
 return propObj;                                                            \
 }                                                                          \
@@ -560,7 +565,7 @@ if (NIL_P(propObj))                                                        \
 prop = 0;                                                                \
 else                                                                       \
 prop = getPrivateDataCheck<PropKlass>(propObj, #PropKlass);              \
-k->set##PropName(prop)                                                     \
+k->set##PropName(prop);                                                    \
 rb_iv_set(self, prop_iv, propObj);                                         \
 return propObj;                                                            \
 }                                                                          \
