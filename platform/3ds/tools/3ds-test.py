@@ -117,11 +117,32 @@ def recv_i32(sock):
     return struct.unpack("<i", buf)[0]
 
 
+def connect_3ds(ip, attempts=10):
+    """Le Wi-Fi de la 3DS s'endort quand il est inactif : les premiers paquets se
+    perdent le temps qu'il se réveille. On le réveille (UDP) et on réessaie."""
+    waker = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    last = None
+    try:
+        for i in range(attempts):
+            for _ in range(3):
+                waker.sendto(b"3dsboot", (ip, PORT))
+            try:
+                return socket.create_connection((ip, PORT), timeout=3)
+            except OSError as e:
+                last = e
+                print(f"  3DS pas encore prête ({i + 1}/{attempts})...")
+                time.sleep(1)
+    finally:
+        waker.close()
+    raise last
+
+
 def send_3dsx(ip, path):
     data = path.read_bytes()
     name = path.name.encode()
     print(f"Envoi de {path.name} ({len(data) // 1024} Ko) à {ip}...")
-    with socket.create_connection((ip, PORT), timeout=30) as s:
+    with connect_3ds(ip) as s:
+        s.settimeout(60)
         s.sendall(struct.pack("<i", len(name)) + name + struct.pack("<i", len(data)))
         resp = recv_i32(s)
         if resp != 0:
