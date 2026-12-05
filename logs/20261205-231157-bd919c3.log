@@ -1,0 +1,207 @@
+mkxp-z-3ds bd919c3
+dossier du jeu : /3ds/mkxp-z-3ds/game
+[etape] SDL_Init
+[etape] Config::read (mkxp.json, Game.ini)
+[etape] IMG_Init / TTF_Init
+[etape] initGLFunctions
+[gl3ds] orientation des textures cibles : A(8,56) B(56,56) C(8,8) -> x pilote les colonnes, signes colonnes +1 lignes -1
+[gl3ds] citro3d pret (VRAM libre : 5769 Ko)
+[etape] SharedState::initInstance
+Failed to load . Midi playback is disabled. 
+Primary font not found: Arial 
+[etape] scriptBinding->execute
+[src] RGSS2Compatibility:52| def load_data(*args)
+[src] Intl_Messages:37|     commonevents=pbLoadRxData("Data/CommonEvents")
+[src] Intl_Messages:99|     mapinfos = pbLoadRxData("Data/MapInfos")
+[src] SpriteWindow:1725|     end
+[src] SpriteWindow:1726| 
+[src] SpriteWindow:1727|     @@neverload=false
+[src] SpriteWindow:1728| 
+[src] SpriteWindow:1729|     def neverload=(value)
+[src] SpriteWindow:1730|       @@neverload=value
+[src] SpriteWindow:1731|     end
+[src] SpriteWindow:1732| 
+[src] SpriteWindow:1733|     def load(port,*arg)
+[src] SpriteWindow:1734|       if @@neverload
+[src] SpriteWindow:1735|         if port.is_a?(IO)
+[src] SpriteWindow:1736|           return port.read
+[src] SpriteWindow:1737|         else
+[src] SpriteWindow:1738|           return port
+[src] SpriteWindow:1739|         end
+[src] SpriteWindow:1740|       end
+[src] SpriteWindow:1741|       oldpos=port.pos if port.is_a?(IO)
+[src] SpriteWindow:1742|       begin
+[src] SpriteWindow:1743|         oldload(port,*arg)
+[src] SpriteWindow:1744|       rescue
+[src] SpriteWindow:1745|         p [$!.class,$!.message,$!.backtrace]
+[src] SpriteWindow:1746|         if port.is_a?(IO)
+[src] SpriteWindow:1747|           port.pos=oldpos
+[src] SpriteWindow:1748|           return port.read
+[src] SpriteWindow:1749|         else
+[src] SpriteWindow:1750|           return port
+[src] SpriteWindow:1751|         end
+[src] SpriteWindow:1752|       end
+[src] SpriteWindow:1753|     end
+[src] SpriteWindow:1754|   end
+[src] SpriteWindow:1755| end
+[src] SpriteWindow:1756| 
+[src] SpriteWindow:1757| 
+[src] SpriteWindow:1758| 
+[src] SpriteWindow:1759| # Used to determine whether a data file exists (rather than a graphics or
+[src] SpriteWindow:1760| # audio file). Doesn't check RTP, but does check encrypted archives.
+[src] Messages:980|     map = pbLoadRxData("Data/MapInfos")
+[src] Scene_Map:208|     map=pbLoadRxData(sprintf("Data/Map%03d", mapid))
+[src] Scene_Intro:11|     data_system = pbLoadRxData("Data/System")
+[src] Scene_Intro:170|       $pkmn_animations = load_data("Data/PkmnAnimations.rxdata")
+[src] PField_MapFactory:32|         map = pbLoadRxData(sprintf("Data/Map%03d", id))
+[src] PScreen_Load:448|     data_system = pbLoadRxData("Data/System")
+[src] PScreen_Load:651|         $data_system         = pbLoadRxData("Data/System")
+[src] PSystem_System:1| # Loads data from a file "safely", similar to load_data. If an encrypted archive
+[src] PSystem_System:2| # exists, the real file is deleted to ensure that the file is loaded from the
+[src] PSystem_System:3| # encrypted archive.
+[src] PSystem_System:4| def pbSafeLoad(file)
+[src] PSystem_System:5|   if (safeExists?("./Game.rgssad") || safeExists?("./Game.rgss2a")) && safeExists?(file)
+[src] PSystem_System:6|     File.delete(file) rescue nil
+[src] PSystem_System:7|   end
+[src] PSystem_System:8|   return load_data(file)
+[src] PSystem_System:9| end
+[src] PSystem_System:10| 
+[src] PSystem_System:11| def pbLoadRxData(file) # :nodoc:
+[src] PSystem_System:12|   if $RPGVX
+[src] PSystem_System:13|     return load_data(file+".rvdata")
+[src] PSystem_System:14|   else
+[src] PSystem_System:15|     return load_data(file+".rxdata") 
+[src] PSystem_System:16|   end
+[src] PSystem_System:17| end
+[src] PSystem_System:18| 
+[src] PSystem_System:19| def pbChooseLanguage
+[src] PSystem_System:20|   commands=[]
+[src] PSystem_System:21|   for lang in LANGUAGES
+[src] PSystem_System:22|     commands.push(lang[0])
+[src] PSystem_System:23|   end
+[src] PSystem_System:24|   return Kernel.pbShowCommands(nil,commands)
+[src] PSystem_System:25| end
+[src] PSystem_System:26| 
+[src] PSystem_System:27| if !Kernel.respond_to?("pbSetResizeFactor")
+[src] PSystem_System:28|   def pbSetResizeFactor(dummy); end
+[src] PSystem_System:29|   def setScreenBorderName(border); end
+[src] PSystem_System:30| 
+[src] PSystem_System:31|   $ResizeFactor=1.0
+[src] PSystem_System:32|   $ResizeFactorMul=100
+[src] PSystem_System:33|   $ResizeOffsetX=0
+[src] PSystem_System:34|   $ResizeOffsetY=0
+[src] PSystem_System:35|   $ResizeFactorSet=false
+[src] PSystem_System:36| 
+[src] PSystem_System:37|   module Graphics
+[src] PSystem_System:38|     def self.snap_to_bitmap; return nil; end
+[src] PSystem_System:39|   end
+[src] PSystem_System:40| end
+[src] Debug:91|   mapinfos=pbLoadRxData("Data/MapInfos")
+[src] BattleAnimationEditor:3553|         save_data(animation,"Data/PkmnAnimations.rxdata")
+[src] BattleAnimationEditor:3735|   animation=tryLoadData("Data/PkmnAnimations.rxdata")
+[src] BattleAnimationEditor:3751|   list=tryLoadData("Data/PkmnAnimations.rxdata")
+[src] BattleAnimationEditor:3817|           save_data(list,"Data/PkmnAnimations.rxdata")
+[src] BattleAnimationEditor:3871|   animations=tryLoadData("Data/PkmnAnimations.rxdata")
+[src] BattleAnimationEditor:3881|   save_data(animations,"Data/PkmnAnimations.rxdata") if count>0
+[src] Editor:687|   pbSerializeConnectionData(data,pbLoadRxData("Data/MapInfos"))
+[src] Editor:722|   pbSerializeMetadata(data,pbLoadRxData("Data/MapInfos"))
+[src] Editor:757|   mapinfos=pbLoadRxData("Data/MapInfos")  
+[src] Editor:3204|   mapinfos=pbLoadRxData("Data/MapInfos")
+[src] Compiler:2665|       pbanims=load_data("Data/PkmnAnimations.rvdata")
+[src] Compiler:2667|       pbanims=load_data("Data/PkmnAnimations.rxdata")
+[src] Compiler:2708|   save_data(pbanims,"Data/PkmnAnimations.rxdata")
+[src] Compiler:2865|     @mapinfos=pbLoadRxData("Data/MapInfos")
+[src] Compiler:2866|     @system=pbLoadRxData("Data/System")
+[src] Compiler:2867|     @tilesets=pbLoadRxData("Data/Tilesets")
+[src] Compiler:3136|   commonEvents=pbLoadRxData("Data/CommonEvents")
+[src] Compiler:4052|   mapinfos=pbLoadRxData("Data/MapInfos")
+[src] Titulo:2072|     data_system = pbLoadRxData("Data/System")
+[src] Main:4|       $pkmn_animations = load_data("Data/PkmnAnimations.rxdata")
+[src] Main:69|     $data_animations    = pbLoadRxData("Data/Animations")
+[src] Main:70|     $data_tilesets      = pbLoadRxData("Data/Tilesets")
+[src] Main:71|     $data_common_events = pbLoadRxData("Data/CommonEvents")
+[src] Main:72|     $data_system        = pbLoadRxData("Data/System")
+[data] 560 fichiers, 53078 Ko au total
+[data] 12490 Ko Data/PkmnAnimations.rxdata
+[data] 11447 Ko Data/Game.exe
+[data] 4117 Ko Data/french.dat
+[data] 3161 Ko Data/messages.dat
+[data] 1771 Ko Data/Tilesets.rxdata
+[data] 1441 Ko Data/TilesetsTemp.rxdata
+[data] 1006 Ko Data/Scripts.rxdata
+[data] 276 Ko Data/CommonEvents.rxdata
+[data] 241 Ko Data/EditorScripts.rxdata
+[data] 157 Ko Data/Map321.rxdata
+[data] 145 Ko Data/Map090.rxdata
+[data] 142 Ko Data/Map314.rxdata
+[data] 122 Ko Data/Map024.rxdata
+[data] 115 Ko Data/Map408.rxdata
+[data] 109 Ko Data/items.dat
+[ruby] ramasse-miettes actif (pas de fichier sd:/3ds/mkxp-z-3ds/nogc)
+[memoire] Marshal.load chaine 1030654 o : +1013 Ko (tas 5 Mo) depuis (eval):129:in `load'
+080:PokeBattle_Battler:1336: warning: found = in conditional, should be ==
+168:PSystem_Controls:14: warning: already initialized constant DOWN
+168:PSystem_Controls:15: warning: already initialized constant LEFT
+168:PSystem_Controls:16: warning: already initialized constant RIGHT
+168:PSystem_Controls:17: warning: already initialized constant UP
+168:PSystem_Controls:18: warning: already initialized constant A
+168:PSystem_Controls:19: warning: already initialized constant B
+168:PSystem_Controls:20: warning: already initialized constant C
+168:PSystem_Controls:21: warning: already initialized constant X
+168:PSystem_Controls:22: warning: already initialized constant Y
+168:PSystem_Controls:23: warning: already initialized constant Z
+168:PSystem_Controls:24: warning: already initialized constant L
+168:PSystem_Controls:25: warning: already initialized constant R
+168:PSystem_Controls:26: warning: already initialized constant SHIFT
+168:PSystem_Controls:27: warning: already initialized constant CTRL
+168:PSystem_Controls:28: warning: already initialized constant ALT
+168:PSystem_Controls:29: warning: already initialized constant F5
+168:PSystem_Controls:30: warning: already initialized constant F6
+168:PSystem_Controls:31: warning: already initialized constant F7
+168:PSystem_Controls:32: warning: already initialized constant F8
+168:PSystem_Controls:33: warning: already initialized constant F9
+[Win32API 3DS] shell32.dll!SHGetKnownFolderPath -> -1
+[Win32API 3DS] ole32.dll!CoTaskMemFree -> 0
+[Win32API 3DS] kernel32!GetCurrentThreadId -> 1
+[Win32API 3DS] user32!FindWindowEx -> 1
+[Win32API 3DS] user32!GetWindowThreadProcessId -> 1
+[Win32API 3DS] user32!GetWindowRect -> 1
+[Win32API 3DS] user32!GetClientRect -> 1
+[Win32API 3DS] user32!SetWindowPos -> 0
+[Win32API 3DS] user32!GetSystemMetrics -> 640
+[Win32API 3DS] user32!SetWindowLong -> 0
+[Win32API 3DS] user32!ShowWindow -> 0
+PBMoves:728: warning: already initialized constant SECRETSWORD
+PBItems:660: warning: already initialized constant SASSYMINT
+[Win32API 3DS] kernel32!GetPrivateProfileString -> 0
+[input] update 1 enfonces=00000000 questions=0 boutons demandes=00000000
+[stats] Graphics.update=600 tas=25/94 Mo lineaire libre=19 Mo dessins=6812
+[input] update 600 enfonces=00000000 questions=6589 boutons demandes=18863154
+[stats] Graphics.update=1200 tas=25/94 Mo lineaire libre=19 Mo dessins=13412
+[input] update 1200 enfonces=00000000 questions=6600 boutons demandes=18863154
+[stats] Graphics.update=1800 tas=25/94 Mo lineaire libre=19 Mo dessins=20012
+[input] update 1800 enfonces=00000000 questions=6600 boutons demandes=18863154
+[touches] 00000001 (image 2185, dessins 24247)
+[input] update 2186 enfonces=00002000 questions=4246 boutons demandes=18863154
+[memoire] Marshal.load chaine 445670 o : +582 Ko (tas 34 Mo) depuis 050:SpriteWindow:1743:in `load' < 041:Intl_Messages:331:in `_load'
+[memoire] Marshal.load Data/french.dat : +7431 Ko (tas 33 Mo) depuis 050:SpriteWindow:1743:in `load' < 041:Intl_Messages:528:in `loadMessageFile'
+190:Transiciones:56: warning: already initialized constant VIEWPORT_HEIGHT
+190:Transiciones:57: warning: already initialized constant VIEWPORT_OFFSET
+198:LukaUtilities:670: warning: already initialized constant VIEWPORT_HEIGHT
+198:LukaUtilities:671: warning: already initialized constant VIEWPORT_OFFSET
+198:LukaUtilities:686: warning: already initialized constant USEBATTLEBASES
+[Win32API 3DS] kernel32.dll!GetCurrentProcess -> 0
+[Win32API 3DS] kernel32.dll!SetPriorityClass -> 0
+[memoire] Marshal.load chaine 58975 o : +373 Ko (tas 38 Mo) depuis 050:SpriteWindow:1743:in `load' < 170:PSystem_System:15:in `load_data'
+[gros bloc] malloc(1771 Ko) tas 40 Mo ruby 261:Main:100
+[memoire] Marshal.load chaine 1813808 o : +2409 Ko (tas 42 Mo) depuis 050:SpriteWindow:1743:in `load' < 170:PSystem_System:15:in `load_data'
+[memoire] Marshal.load chaine 283227 o : +1515 Ko (tas 44 Mo) depuis 050:SpriteWindow:1743:in `load' < 170:PSystem_System:15:in `load_data'
+[touches] 00000000 (image 2186, dessins 24248)
+[gros bloc] malloc(12490 Ko) tas 55 Mo ruby 261:Main:100
+[memoire] malloc(786456 octets) a echoue : utilise 93951 Ko, libre 2004 Ko (plus gros bloc libre inconnu) ruby 261:Main:100
+[memoire] malloc(108 octets) a echoue : utilise 94345 Ko, libre 1974 Ko (plus gros bloc libre inconnu) ruby 261:Main:100
+[memoire] malloc(432024 octets) a echoue : utilise 94343 Ko, libre 1976 Ko (plus gros bloc libre inconnu) ruby 261:Main:100
+[memoire] malloc(240024 octets) a echoue : utilise 94343 Ko, libre 1976 Ko (plus gros bloc libre inconnu) ruby 261:Main:100
+(eval):125: [BUG] object allocation during garbage collection phase
+ruby 1.8.7 (2013-06-27 patchlevel 374) [arm-eabi]
+
