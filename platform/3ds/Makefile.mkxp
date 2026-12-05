@@ -87,7 +87,7 @@ COMMON := -g -O2 -mword-relocations -ffunction-sections -fdata-sections $(ARCH) 
 CFLAGS   := $(COMMON) -std=gnu11
 CXXFLAGS := $(COMMON) -std=gnu++17 -Wno-non-virtual-dtor -Wno-reorder -Wno-unknown-pragmas \
 	-Wno-deprecated-declarations
-LDFLAGS  := -specs=3dsx.specs -g $(ARCH) -Wl,--wrap=fcntl -Wl,--wrap=abort -Wl,--wrap=getcwd -Wl,--wrap=malloc -Wl,--wrap=realloc -Wl,--wrap=calloc -Wl,-Map,$(BUILD)/$(TARGET).map
+LDFLAGS  := -specs=3dsx.specs -g $(ARCH) -Wl,--wrap=fcntl -Wl,--wrap=abort -Wl,--wrap=getcwd -Wl,--wrap=malloc -Wl,--wrap=realloc -Wl,--wrap=calloc -Wl,--wrap=free -Wl,-Map,$(BUILD)/$(TARGET).map
 LIBS := -Wl,--start-group \
 	$(RUBY_LIBS) \
 	$(SDL2_DIR)/lib/libSDL2_ttf.a $(SDL2_DIR)/lib/libSDL2_image.a $(SDL2_DIR)/lib/libSDL2.a \

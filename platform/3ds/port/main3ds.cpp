@@ -3,6 +3,7 @@
 // principal, et EventThread::notifyFrame lit les touches à chaque Graphics.update.
 
 #include <3ds.h>
+#include <3ds/allocator/mappable.h>
 #include <3ds/3dslink.h>
 #include <netinet/in.h>
 #include <malloc.h>
@@ -87,11 +88,47 @@ extern "C" {
 u32 __stacksize__ = 1024 * 1024;
 }
 
-// Répartition de la mémoire de l'appli : 32 Mo de mémoire linéaire (textures,
-// GPU), le reste en tas (Ruby, mkxp) : ~146 Mo avec la version .cia (178 Mo sur
-// New 3DS), ~86 Mo en .3dsx lancé par le Homebrew Launcher.
-extern "C" u32 __ctru_linear_heap_size;
-u32 __ctru_linear_heap_size = 32 * 1024 * 1024;
+// Répartition de la mémoire de l'appli (remplace celle de libctru) :
+// - tas (malloc) : tout ce qu'on peut, mais la zone d'adresses du tas ne fait que
+//   96 Mo (0x08000000-0x0E000000) ; on garde au moins 24 Mo de linéaire ;
+// - mémoire linéaire (textures, GPU) : le reste. Avec la version .cia (178 Mo sur
+//   New 3DS) ça fait ~80 Mo, dans lesquels malloc déborde quand le tas est plein
+//   (voir __wrap_malloc).
+extern "C" {
+extern char *fake_heap_start, *fake_heap_end;
+extern u32 __ctru_heap, __ctru_linear_heap, __ctru_heap_size, __ctru_linear_heap_size;
+void __system_allocateHeaps(void)
+{
+	Handle reslimit = 0;
+	if (R_FAILED(svcGetResourceLimit(&reslimit, CUR_PROCESS_HANDLE)))
+		svcBreak(USERBREAK_PANIC);
+	s64 maxCommit = 0, currentCommit = 0;
+	ResourceLimitType type = RESLIMIT_COMMIT;
+	svcGetResourceLimitLimitValues(&maxCommit, reslimit, &type, 1);
+	svcGetResourceLimitCurrentValues(&currentCommit, reslimit, &type, 1);
+	svcCloseHandle(reslimit);
+	u32 remaining = (u32)(maxCommit - currentCommit) & ~0xFFF;
+
+	const u32 heap_max = OS_HEAP_AREA_END - OS_HEAP_AREA_BEGIN;
+	const u32 linear_min = 24 << 20;
+	u32 heap = remaining > linear_min ? remaining - linear_min : remaining / 2;
+	if (heap > heap_max)
+		heap = heap_max;
+	heap &= ~0xFFF;
+	__ctru_heap_size = heap;
+	__ctru_linear_heap_size = remaining - heap;
+
+	if (R_FAILED(svcControlMemory(&__ctru_heap, OS_HEAP_AREA_BEGIN, 0, __ctru_heap_size, MEMOP_ALLOC,
+	                              (MemPerm)(MEMPERM_READ | MEMPERM_WRITE))))
+		svcBreak(USERBREAK_PANIC);
+	if (R_FAILED(svcControlMemory(&__ctru_linear_heap, 0, 0, __ctru_linear_heap_size, MEMOP_ALLOC_LINEAR,
+	                              (MemPerm)(MEMPERM_READ | MEMPERM_WRITE))))
+		svcBreak(USERBREAK_PANIC);
+	mappableInit(OS_MAP_AREA_BEGIN, OS_MAP_AREA_END);
+	fake_heap_start = (char *)__ctru_heap;
+	fake_heap_end = fake_heap_start + __ctru_heap_size;
+}
+}
 
 RGSSThreadData *mkxp3ds_rtData = nullptr;
 #ifdef MKXPZ_LEGACY_RUBY
@@ -225,9 +262,43 @@ static void big_alloc(const char *fn, size_t n)
 	fwrite(buf, 1, len, stderr);
 	busy = false;
 }
+// Débordement : quand le tas (96 Mo max) est plein, malloc prend dans la mémoire
+// linéaire libre. free/realloc reconnaissent ces blocs à leur adresse.
+void __real_free(void *);
+static inline bool in_linear(const void *p)
+{
+	return (u32)p >= __ctru_linear_heap && (u32)p < __ctru_linear_heap + __ctru_linear_heap_size;
+}
+static unsigned linear_overflow_kb = 0;
+static void *overflow_alloc(size_t n)
+{
+	void *p = linearAlloc(n ? n : 1);
+	if (p) {
+		linear_overflow_kb += linearGetSize(p) >> 10;
+		static unsigned warned = 0;
+		if (linear_overflow_kb >= warned + 4096) {
+			warned = linear_overflow_kb;
+			fprintf(stderr, "[memoire] tas plein : %u Ko pris en memoire lineaire\n", linear_overflow_kb);
+		}
+	}
+	return p;
+}
+void __wrap_free(void *p)
+{
+	if (!p)
+		return;
+	if (in_linear(p)) {
+		linear_overflow_kb -= linearGetSize(p) >> 10;
+		linearFree(p);
+	} else {
+		__real_free(p);
+	}
+}
 void *__wrap_malloc(size_t n)
 {
 	void *p = __real_malloc(n);
+	if (!p && n)
+		p = overflow_alloc(n);
 	if (!p && n)
 		alloc_failed("malloc", n);
 	else if (n >= 1024 * 1024)
@@ -236,18 +307,48 @@ void *__wrap_malloc(size_t n)
 }
 void *__wrap_realloc(void *o, size_t n)
 {
+	if (!o)
+		return __wrap_malloc(n);
+	if (!n) {
+		__wrap_free(o);
+		return nullptr;
+	}
+	if (in_linear(o)) {
+		size_t old = linearGetSize(o);
+		if (n <= old)
+			return o;
+		void *p = __wrap_malloc(n);
+		if (p) {
+			memcpy(p, o, old);
+			__wrap_free(o);
+		}
+		return p;
+	}
 	void *p = __real_realloc(o, n);
-	if (!p && n)
-		alloc_failed("realloc", n);
-	else if (n >= 1024 * 1024)
+	if (!p) {
+		p = overflow_alloc(n);
+		if (p) {
+			size_t old = malloc_usable_size(o);
+			memcpy(p, o, old < n ? old : n);
+			__real_free(o);
+		} else {
+			alloc_failed("realloc", n);
+		}
+	} else if (n >= 1024 * 1024) {
 		big_alloc("realloc", n);
+	}
 	return p;
 }
 void *__wrap_calloc(size_t a, size_t b)
 {
 	void *p = __real_calloc(a, b);
-	if (!p && a && b)
-		alloc_failed("calloc", a * b);
+	if (!p && a && b) {
+		p = overflow_alloc(a * b);
+		if (p)
+			memset(p, 0, a * b);
+		else
+			alloc_failed("calloc", a * b);
+	}
 	return p;
 }
 }
