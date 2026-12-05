@@ -87,6 +87,7 @@ u32 __stacksize__ = 1024 * 1024;
 RGSSThreadData *mkxp3ds_rtData = nullptr;
 #ifdef MKXPZ_LEGACY_RUBY
 extern "C" {
+void ruby_init_stack(VALUE *addr);
 extern char *ruby_sourcefile;
 extern int ruby_sourceline;
 }
@@ -297,6 +298,15 @@ static bool fail(const char *what, const char *detail)
 
 static bool run(int argc, char **argv)
 {
+#ifdef MKXPZ_LEGACY_RUBY
+	// Ruby 1.8 parcourt la pile C pour trouver les objets encore utilisés, à partir
+	// de l'adresse notée par ruby_init(). Celle-ci est notée trop bas (cadre de
+	// ruby_init) : les variables des cadres voisins, comme le texte du script en
+	// cours d'exécution, n'étaient pas vues et le ramasse-miettes les libérait.
+	// On note ici une adresse bien plus haute ; ruby_init() garde la plus haute.
+	VALUE stack_top = Qnil;
+	ruby_init_stack(&stack_top);
+#endif
 	step("SDL_Init");
 	SDL_SetMainReady();
 	if (SDL_Init(SDL_INIT_TIMER | SDL_INIT_JOYSTICK | SDL_INIT_GAMECONTROLLER | SDL_INIT_EVENTS) < 0)
