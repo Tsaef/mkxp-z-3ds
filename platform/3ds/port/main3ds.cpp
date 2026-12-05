@@ -224,6 +224,9 @@ static bool run(int argc, char **argv)
 	// Le cache de chemins indexe tous les fichiers du jeu au démarrage (des milliers
 	// pour Pokémon Z) : très lent sur la SD, et inutile car FAT32 ignore la casse.
 	conf.pathCache = false;
+	// La "fenêtre" est l'écran du haut : mkxp-z y met le jeu à l'échelle.
+	conf.defScreenW = 400;
+	conf.defScreenH = 240;
 	printf("Jeu : %s (RGSS%d)\n", conf.game.title.c_str(), conf.rgssVersion);
 
 	step("IMG_Init / TTF_Init");

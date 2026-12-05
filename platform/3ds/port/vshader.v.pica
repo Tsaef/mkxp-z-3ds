@@ -1,0 +1,21 @@
+; mkxp-z-3ds : shader de sommets PICA200.
+; Les sommets arrivent déjà transformés par le CPU (port/gl3ds.cpp reproduit les
+; shaders de sommets GLSL de mkxp-z) : on recopie simplement les attributs.
+
+.out outpos position
+.out outtc0 texcoord0
+.out outtc1 texcoord1
+.out outclr color
+
+.alias inpos v0
+.alias intc0 v1
+.alias inclr v2
+.alias intc1 v3
+
+.proc main
+	mov outpos, inpos
+	mov outtc0, intc0
+	mov outtc1, intc1
+	mov outclr, inclr
+	end
+.end

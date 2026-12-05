@@ -69,7 +69,7 @@ SHADERS := common.h transSimple.frag trans.frag hue.frag sprite.frag plane.frag 
 	kglShadowH.frag kglShadowV.frag
 ASSETS := icon.png gamecontrollerdb.txt liberation.ttf
 EMBED := $(addprefix $(GEN)/, $(addsuffix .xxd, $(SHADERS) $(ASSETS))) $(GEN)/git-hash.h \
-	$(GEN)/win32api_3ds.rb.xxd
+	$(GEN)/win32api_3ds.rb.xxd $(GEN)/vshader.shbin.xxd
 
 #--- Options de compilation ---------------------------------------------------
 ARCH := -march=armv6k -mtune=mpcore -mfloat-abi=hard -mtp=soft
@@ -110,6 +110,11 @@ $(GEN)/%.xxd: $(TOP)/assets/%
 $(GEN)/win32api_3ds.rb.xxd: port/ruby/win32api_3ds.rb
 	@mkdir -p $(GEN)
 	python3 $(TOP)/subprojects/common/embedtool.py $< $@ mkxp3ds_win32api_rb
+$(GEN)/vshader.shbin: port/vshader.v.pica
+	@mkdir -p $(GEN)
+	$(TOOLS)/picasso -o $@ $<
+$(GEN)/vshader.shbin.xxd: $(GEN)/vshader.shbin
+	python3 $(TOP)/subprojects/common/embedtool.py $< $@ mkxp3ds_vshader_shbin
 $(GEN)/git-hash.h: $(TOP)/src/git-hash.h.in
 	@mkdir -p $(GEN)
 	sed 's/@VCS_TAG@/$(BUILD_ID)/' $< > $@
