@@ -218,7 +218,12 @@ def main():
 
     srv = open_log_server()  # ouvert avant le lancement : l'appli se connecte au démarrage
     try:
-        send_3dsx(ip, path)
+        try:
+            send_3dsx(ip, path)
+        except OSError as e:
+            sys.exit(f"Impossible de joindre la 3DS ({ip}) : {e.strerror or e}.\n"
+                     "- Le netloader doit être actif à l'écran (Homebrew Launcher, touche Y).\n"
+                     "- Sous WSL2, activer networkingMode=mirrored ou lancer le script avec le Python de Windows.")
         stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
         log_dir = HERE / "logs"
         log_dir.mkdir(exist_ok=True)
