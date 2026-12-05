@@ -202,3 +202,23 @@ int __wrap_fcntl(int fd, int cmd, ...)
 		return -1;
 	}
 }
+
+/* ------------------------------------------------------------------------
+ * Ruby 1.8.7 : sans setitimer ni pthread, les threads Ruby (« verts ») n'ont pas
+ * de minuterie de préemption. Ces fonctions sont pourtant appelées par io.c et
+ * eval.c : sans effet ici.
+ * ---------------------------------------------------------------------- */
+void rb_thread_start_timer(void) {}
+void rb_thread_stop_timer(void) {}
+
+typedef void (*ruby18_sighandler_t)(int);
+ruby18_sighandler_t ruby_nativethread_signal(int signum, ruby18_sighandler_t handler)
+{
+	return signal(signum, handler);
+}
+
+int fchown(int fd, uid_t owner, gid_t group)
+{
+	(void)fd; (void)owner; (void)group;
+	return 0;
+}
