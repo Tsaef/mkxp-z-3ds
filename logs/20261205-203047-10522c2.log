@@ -1,0 +1,10 @@
+mkxp-z-3ds 10522c2
+dossier du jeu : /3ds/mkxp-z-3ds/game
+[etape] SDL_Init
+[etape] Config::read (mkxp.json, Game.ini)
+[etape] IMG_Init / TTF_Init
+[etape] initGLFunctions
+CRASH CPU : data abort
+pc=003f7790 lr=1f304000 sp=080ff5e4
+adresse fautive=1f300000 fsr=0000080d
+pile: 001a6418 005c7374 005c7374 005c7388 005c738d 0041b5b8 005c738d 001a68e0 0041ef08 005ea5a8 00411ca8 0042fa83 003fee7c 00706f72 004bc3e4 005c4db8 003e64d8 00400040 0015b33c 006c6576 0041ef08 00656863 00411ca8 003f94ac
