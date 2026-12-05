@@ -1,0 +1,204 @@
+mkxp-z-3ds 05b59df
+dossier du jeu : /3ds/mkxp-z-3ds/game
+[etape] SDL_Init
+[etape] Config::read (mkxp.json, Game.ini)
+[etape] IMG_Init / TTF_Init
+[etape] initGLFunctions
+[gl3ds] orientation des textures cibles : A(8,56) B(56,56) C(8,8) -> x pilote les colonnes, signes colonnes +1 lignes -1
+[gl3ds] citro3d pret (VRAM libre : 5769 Ko)
+[etape] SharedState::initInstance
+Failed to load . Midi playback is disabled. 
+Primary font not found: Arial 
+[etape] scriptBinding->execute
+[scripts] ===== Main =====
+ 40| 
+ 41| 
+ 42| 
+ 43| def pbCallTitle #:nodoc:
+ 44|   if $DEBUG
+ 45|     return Scene_DebugIntro.new
+ 46|   else
+ 47|     # First parameter is an array of images in the Titles
+ 48|     # directory without a file extension, to show before the
+ 49|     # actual title screen.  Second parameter is the actual
+ 50|     # title screen filename, also in Titles with no extension.
+ 51|     return Scene_Intro.new(['intro1'], 'splash') 
+ 52|   end
+ 53| end
+ 54| 
+ 55| def mainFunction #:nodoc:
+ 56|   if $DEBUG
+ 57|     pbCriticalCode { mainFunctionDebug }
+ 58|   else
+ 59|     mainFunctionDebug
+ 60|   end
+ 61|   return 1
+ 62| end
+ 63| 
+ 64| def mainFunctionDebug #:nodoc:
+ 65|   begin
+ 66|     getCurrentProcess=Win32API.new("kernel32.dll","GetCurrentProcess","","l")
+ 67|     setPriorityClass=Win32API.new("kernel32.dll","SetPriorityClass",%w(l i),"")
+ 68|     setPriorityClass.call(getCurrentProcess.call(),32768) # "Above normal" priority class
+ 69|     $data_animations    = pbLoadRxData("Data/Animations")
+ 70|     $data_tilesets      = pbLoadRxData("Data/Tilesets")
+ 71|     $data_common_events = pbLoadRxData("Data/CommonEvents")
+ 72|     $data_system        = pbLoadRxData("Data/System")
+ 73|     $game_system        = Game_System.new
+ 74|     setScreenBorderName("border") # Sets image file for the border
+ 75|     Graphics.update
+ 76|     Graphics.freeze
+ 77|     
+ 78| #    $PokemonSystem.gameControls = Keys.defaultControls if $PokemonSystem
+ 79|     
+ 80|     $scene = pbCallTitle
+ 81|     while $scene != nil
+ 82|       $scene.main
+ 83|     end
+ 84|     Graphics.transition(20)
+ 85|   rescue Hangup
+ 86|     pbEmergencySave
+ 87|     raise
+ 88|   end
+ 89| end
+ 90| 
+ 91| loop do
+ 92|   retval=mainFunction
+ 93|   if retval==0 # failed
+ 94|     loop do
+ 95|       Graphics.update
+ 96|     end
+ 97|   elsif retval==1 # ended successfully
+ 98|     break
+ 99|   end
+100| end
+[data] 560 fichiers, 53078 Ko au total
+[data] 12490 Ko Data/PkmnAnimations.rxdata
+[data] 11447 Ko Data/Game.exe
+[data] 4117 Ko Data/french.dat
+[data] 3161 Ko Data/messages.dat
+[data] 1771 Ko Data/Tilesets.rxdata
+[data] 1441 Ko Data/TilesetsTemp.rxdata
+[data] 1006 Ko Data/Scripts.rxdata
+[data] 276 Ko Data/CommonEvents.rxdata
+[data] 241 Ko Data/EditorScripts.rxdata
+[data] 157 Ko Data/Map321.rxdata
+[data] 145 Ko Data/Map090.rxdata
+[data] 142 Ko Data/Map314.rxdata
+[data] 122 Ko Data/Map024.rxdata
+[data] 115 Ko Data/Map408.rxdata
+[data] 109 Ko Data/items.dat
+[ruby] ramasse-miettes actif (pas de fichier sd:/3ds/mkxp-z-3ds/nogc)
+[memoire] Marshal.load chaine 1030654 o : +1013 Ko (tas 4 Mo) depuis (eval):113:in `load'
+080:PokeBattle_Battler:1336: warning: found = in conditional, should be ==
+168:PSystem_Controls:14: warning: already initialized constant DOWN
+168:PSystem_Controls:15: warning: already initialized constant LEFT
+168:PSystem_Controls:16: warning: already initialized constant RIGHT
+168:PSystem_Controls:17: warning: already initialized constant UP
+168:PSystem_Controls:18: warning: already initialized constant A
+168:PSystem_Controls:19: warning: already initialized constant B
+168:PSystem_Controls:20: warning: already initialized constant C
+168:PSystem_Controls:21: warning: already initialized constant X
+168:PSystem_Controls:22: warning: already initialized constant Y
+168:PSystem_Controls:23: warning: already initialized constant Z
+168:PSystem_Controls:24: warning: already initialized constant L
+168:PSystem_Controls:25: warning: already initialized constant R
+168:PSystem_Controls:26: warning: already initialized constant SHIFT
+168:PSystem_Controls:27: warning: already initialized constant CTRL
+168:PSystem_Controls:28: warning: already initialized constant ALT
+168:PSystem_Controls:29: warning: already initialized constant F5
+168:PSystem_Controls:30: warning: already initialized constant F6
+168:PSystem_Controls:31: warning: already initialized constant F7
+168:PSystem_Controls:32: warning: already initialized constant F8
+168:PSystem_Controls:33: warning: already initialized constant F9
+[Win32API 3DS] shell32.dll!SHGetKnownFolderPath -> -1
+[Win32API 3DS] ole32.dll!CoTaskMemFree -> 0
+[Win32API 3DS] kernel32!GetCurrentThreadId -> 1
+[Win32API 3DS] user32!FindWindowEx -> 1
+[Win32API 3DS] user32!GetWindowThreadProcessId -> 1
+[Win32API 3DS] user32!GetWindowRect -> 1
+[Win32API 3DS] user32!GetClientRect -> 1
+[Win32API 3DS] user32!SetWindowPos -> 0
+[Win32API 3DS] user32!GetSystemMetrics -> 640
+[Win32API 3DS] user32!SetWindowLong -> 0
+[Win32API 3DS] user32!ShowWindow -> 0
+PBMoves:728: warning: already initialized constant SECRETSWORD
+PBItems:660: warning: already initialized constant SASSYMINT
+[Win32API 3DS] kernel32!GetPrivateProfileString -> 0
+[input] update 1 enfonces=00000000 questions=0 boutons demandes=00000000
+[stats] Graphics.update=600 tas=25/94 Mo lineaire libre=19 Mo dessins=6812
+[input] update 600 enfonces=00000000 questions=6589 boutons demandes=18863154
+[stats] Graphics.update=1200 tas=25/94 Mo lineaire libre=19 Mo dessins=13412
+[input] update 1200 enfonces=00000000 questions=6600 boutons demandes=18863154
+[stats] Graphics.update=1800 tas=25/94 Mo lineaire libre=19 Mo dessins=20012
+[input] update 1800 enfonces=00000000 questions=6600 boutons demandes=18863154
+[stats] Graphics.update=2400 tas=26/94 Mo lineaire libre=19 Mo dessins=26612
+[input] update 2400 enfonces=00000000 questions=6600 boutons demandes=18863154
+[stats] Graphics.update=3000 tas=26/94 Mo lineaire libre=19 Mo dessins=33212
+[input] update 3000 enfonces=00000000 questions=6600 boutons demandes=18863154
+[stats] Graphics.update=3600 tas=26/94 Mo lineaire libre=19 Mo dessins=39812
+[input] update 3600 enfonces=00000000 questions=6600 boutons demandes=18863154
+[stats] Graphics.update=4200 tas=26/94 Mo lineaire libre=19 Mo dessins=46412
+[input] update 4200 enfonces=00000000 questions=6600 boutons demandes=18863154
+[stats] Graphics.update=4800 tas=26/94 Mo lineaire libre=19 Mo dessins=53012
+[input] update 4800 enfonces=00000000 questions=6600 boutons demandes=18863154
+[stats] Graphics.update=5400 tas=26/94 Mo lineaire libre=19 Mo dessins=59612
+[input] update 5400 enfonces=00000000 questions=6600 boutons demandes=18863154
+[stats] Graphics.update=6000 tas=27/94 Mo lineaire libre=19 Mo dessins=66212
+[input] update 6000 enfonces=00000000 questions=6600 boutons demandes=18863154
+[stats] Graphics.update=6600 tas=27/94 Mo lineaire libre=19 Mo dessins=72812
+[input] update 6600 enfonces=00000000 questions=6600 boutons demandes=18863154
+[stats] Graphics.update=7200 tas=27/94 Mo lineaire libre=19 Mo dessins=79412
+[input] update 7200 enfonces=00000000 questions=6600 boutons demandes=18863154
+[stats] Graphics.update=7800 tas=27/94 Mo lineaire libre=19 Mo dessins=86012
+[input] update 7800 enfonces=00000000 questions=6600 boutons demandes=18863154
+[stats] Graphics.update=8400 tas=27/94 Mo lineaire libre=19 Mo dessins=92612
+[input] update 8400 enfonces=00000000 questions=6600 boutons demandes=18863154
+[stats] Graphics.update=9000 tas=27/94 Mo lineaire libre=19 Mo dessins=99212
+[input] update 9000 enfonces=00000000 questions=6600 boutons demandes=18863154
+[stats] Graphics.update=9600 tas=27/94 Mo lineaire libre=19 Mo dessins=105812
+[input] update 9600 enfonces=00000000 questions=6600 boutons demandes=18863154
+[stats] Graphics.update=10200 tas=27/94 Mo lineaire libre=19 Mo dessins=112412
+[input] update 10200 enfonces=00000000 questions=6600 boutons demandes=18863154
+[stats] Graphics.update=10800 tas=27/94 Mo lineaire libre=19 Mo dessins=119012
+[input] update 10800 enfonces=00000000 questions=6600 boutons demandes=18863154
+[stats] Graphics.update=11400 tas=27/94 Mo lineaire libre=19 Mo dessins=125612
+[input] update 11400 enfonces=00000000 questions=6600 boutons demandes=18863154
+[stats] Graphics.update=12000 tas=27/94 Mo lineaire libre=19 Mo dessins=132212
+[input] update 12000 enfonces=00000000 questions=6600 boutons demandes=18863154
+[stats] Graphics.update=12600 tas=27/94 Mo lineaire libre=19 Mo dessins=138812
+[input] update 12600 enfonces=00000000 questions=6600 boutons demandes=18863154
+[stats] Graphics.update=13200 tas=27/94 Mo lineaire libre=19 Mo dessins=145412
+[input] update 13200 enfonces=00000000 questions=6600 boutons demandes=18863154
+[stats] Graphics.update=13800 tas=28/94 Mo lineaire libre=19 Mo dessins=152012
+[input] update 13800 enfonces=00000000 questions=6600 boutons demandes=18863154
+[stats] Graphics.update=14400 tas=28/94 Mo lineaire libre=19 Mo dessins=158612
+[input] update 14400 enfonces=00000000 questions=6600 boutons demandes=18863154
+[stats] Graphics.update=15000 tas=28/94 Mo lineaire libre=19 Mo dessins=165212
+[input] update 15000 enfonces=00000000 questions=6600 boutons demandes=18863154
+[stats] Graphics.update=15600 tas=28/94 Mo lineaire libre=19 Mo dessins=171812
+[input] update 15600 enfonces=00000000 questions=6600 boutons demandes=18863154
+[stats] Graphics.update=16200 tas=28/94 Mo lineaire libre=19 Mo dessins=178412
+[input] update 16200 enfonces=00000000 questions=6600 boutons demandes=18863154
+[touches] 00000001 (image 16775, dessins 184737)
+[input] update 16776 enfonces=00002000 questions=6336 boutons demandes=18863154
+[memoire] Marshal.load chaine 445670 o : +584 Ko (tas 35 Mo) depuis 050:SpriteWindow:1743:in `load' < 041:Intl_Messages:331:in `_load'
+[memoire] Marshal.load Data/french.dat : +7028 Ko (tas 35 Mo) depuis 050:SpriteWindow:1743:in `load' < 041:Intl_Messages:528:in `loadMessageFile'
+190:Transiciones:56: warning: already initialized constant VIEWPORT_HEIGHT
+190:Transiciones:57: warning: already initialized constant VIEWPORT_OFFSET
+198:LukaUtilities:670: warning: already initialized constant VIEWPORT_HEIGHT
+198:LukaUtilities:671: warning: already initialized constant VIEWPORT_OFFSET
+198:LukaUtilities:686: warning: already initialized constant USEBATTLEBASES
+[Win32API 3DS] kernel32.dll!GetCurrentProcess -> 0
+[Win32API 3DS] kernel32.dll!SetPriorityClass -> 0
+[memoire] Marshal.load chaine 58975 o : +377 Ko (tas 38 Mo) depuis 050:SpriteWindow:1743:in `load' < 170:PSystem_System:15:in `load_data'
+[memoire] Marshal.load chaine 1813808 o : +2429 Ko (tas 43 Mo) depuis 050:SpriteWindow:1743:in `load' < 170:PSystem_System:15:in `load_data'
+[memoire] Marshal.load chaine 283227 o : +1516 Ko (tas 44 Mo) depuis 050:SpriteWindow:1743:in `load' < 170:PSystem_System:15:in `load_data'
+[touches] 00000000 (image 16776, dessins 184738)
+[memoire] malloc(786456 octets) a echoue : utilise 93955 Ko, libre 2024 Ko (plus gros bloc libre inconnu) ruby 261:Main:100
+[memoire] malloc(120 octets) a echoue : utilise 94318 Ko, libre 2001 Ko (plus gros bloc libre inconnu) ruby 261:Main:100
+[memoire] malloc(432024 octets) a echoue : utilise 94316 Ko, libre 2003 Ko (plus gros bloc libre inconnu) ruby 261:Main:100
+[memoire] malloc(240024 octets) a echoue : utilise 94316 Ko, libre 2003 Ko (plus gros bloc libre inconnu) ruby 261:Main:100
+(eval):109: [BUG] object allocation during garbage collection phase
+ruby 1.8.7 (2013-06-27 patchlevel 374) [arm-eabi]
+
