@@ -149,14 +149,13 @@ def send_3dsx(ip, path):
             errors = {-1: "impossible de créer le fichier", -2: "plus de place sur la SD",
                       -3: "mémoire insuffisante"}
             sys.exit(f"Refusé par la 3DS : {errors.get(resp, resp)}")
+        # Comme 3dslink : flux zlib découpé en blocs de 16 Ko au plus (taille du
+        # tampon de réception du Homebrew Launcher), chacun précédé de sa taille.
         comp = zlib.compressobj()
-        for i in range(0, len(data), CHUNK):
-            out = comp.compress(data[i:i + CHUNK])
-            if out:
-                s.sendall(struct.pack("<i", len(out)) + out)
-        out = comp.flush()
-        if out:
-            s.sendall(struct.pack("<i", len(out)) + out)
+        stream = b"".join([comp.compress(data), comp.flush()])
+        for i in range(0, len(stream), CHUNK):
+            block = stream[i:i + CHUNK]
+            s.sendall(struct.pack("<i", len(block)) + block)
         recv_i32(s)
         # argv : argv[0] = chemin du .3dsx sur la SD (le HBL l'y enregistre)
         cmd = b"sdmc:/3ds/" + name + b"\0"
