@@ -158,9 +158,10 @@ extern "C" void __wrap_abort(void)
 // fonction est signalée une fois dans le journal.
 static VALUE miniffi_init(int argc, VALUE *argv, VALUE self)
 {
-	VALUE dll = argc > 0 ? rb_obj_as_string(argv[0]) : rb_str_new_cstr("?");
-	VALUE fn = argc > 1 ? rb_obj_as_string(argv[1]) : rb_str_new_cstr("?");
-	VALUE desc = rb_sprintf("%" PRIsVALUE "!%" PRIsVALUE, dll, fn);
+	// API compatible Ruby 1.8 et 3.x (pas de rb_sprintf en 1.8).
+	VALUE desc = rb_str_dup(argc > 0 ? rb_obj_as_string(argv[0]) : rb_str_new2("?"));
+	rb_str_cat2(desc, "!");
+	rb_str_append(desc, argc > 1 ? rb_obj_as_string(argv[1]) : rb_str_new2("?"));
 	rb_iv_set(self, "@mkxp3ds_desc", desc);
 	return self;
 }
@@ -191,10 +192,10 @@ static void define_miniffi(void)
 	rb_define_const(rb_cObject, "Win32API", c);
 }
 
-// Extensions Ruby liées en statique. Remplace l'Init_ext vide de libruby-static
-// (dmyext.o) : appelé par ruby_options(), avant le chargement des scripts.
+// Extensions Ruby liées en statique + Win32API factice. Appelé par binding-mri.cpp
+// juste après l'initialisation de Ruby (patch __3DS__), avant les scripts du jeu.
 extern "C" void Init_zlib(void);
-extern "C" void Init_ext(void)
+extern "C" void mkxp3ds_ruby_post_init(void)
 {
 	Init_zlib();
 	rb_provide("zlib");

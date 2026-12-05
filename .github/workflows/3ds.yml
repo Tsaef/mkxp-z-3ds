@@ -59,6 +59,29 @@ jobs:
         shell: bash
         run: platform/3ds/scripts/build-ruby.sh "$GITHUB_WORKSPACE/platform/3ds/build/ruby"
 
+      - name: Cache Ruby 1.8.7 3DS
+        id: ruby18-cache
+        uses: actions/cache@v4
+        with:
+          path: platform/3ds/build/ruby18/install
+          key: ruby18-3ds-${{ hashFiles('platform/3ds/scripts/build-ruby18.sh', 'platform/3ds/ruby-3ds/ruby_3ds_compat.h', 'platform/3ds/ruby-3ds/include/**') }}
+
+      - name: Build Ruby 1.8.7
+        if: steps.ruby18-cache.outputs.cache-hit != 'true'
+        shell: bash
+        run: platform/3ds/scripts/build-ruby18.sh "$GITHUB_WORKSPACE/platform/3ds/build/ruby18"
+
+      - name: Report Ruby 1.8.7
+        if: failure()
+        shell: bash
+        run: |
+          p="$GITHUB_WORKSPACE/platform/3ds/build/ruby18/make.log"
+          [ -f "$p" ] || p="$GITHUB_WORKSPACE/platform/3ds/build/ruby18/configure.log"
+          body=$(grep -E "error:|Error [0-9]" "$p" | sed -E 's|/__w/[^ ]*/mkxp-z-3ds/||g' | sort -u | head -60 || true)
+          [ -n "$body" ] || body=$(tail -30 "$p")
+          body="${body//'%'/'%25'}"; body="${body//$'\n'/'%0A'}"
+          echo "::error title=ruby18::$body"
+
       - name: Build app
         shell: bash
         run: |

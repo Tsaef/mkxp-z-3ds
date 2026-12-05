@@ -1261,6 +1261,12 @@ static void mriBindingExecute() {
 #endif
 #endif
     
+#ifdef __3DS__
+    /* mkxp-z-3ds : extensions liées en statique (zlib) et Win32API factice
+     * (déclaré dans platform/3ds/port/include/mkxp3ds.h). */
+    mkxp3ds_ruby_post_init();
+#endif
+
     topSelf = rgssVer == 1 ? Qnil : rb_eval_string("self");
     
     VALUE rbArgv = rb_get_argv();
