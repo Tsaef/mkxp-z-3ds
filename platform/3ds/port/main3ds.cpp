@@ -219,6 +219,12 @@ void *__wrap_calloc(size_t a, size_t b)
 }
 }
 
+static VALUE mkxp3ds_heap_kb(VALUE)
+{
+	struct mallinfo mi = mallinfo();
+	return INT2FIX((long)(mi.uordblks >> 10));
+}
+
 static void define_win32api(void)
 {
 	std::string code((const char *)mkxp3ds_win32api_rb, mkxp3ds_win32api_rb_len);
@@ -259,6 +265,27 @@ extern "C" void mkxp3ds_ruby_post_init(void)
 		"end\n";
 	int state = 0;
 	rb_eval_string_protect(dump, &state);
+
+	// Mesure mémoire : chaque chargement de données (load_data, Marshal.load) qui
+	// fait grossir le tas de plus de 256 Ko est noté dans le journal.
+	rb_define_global_function("mkxp3ds_heap_kb", (VALUE (*)(ANYARGS))mkxp3ds_heap_kb, 0);
+	static const char memhook[] =
+		"class << Marshal\n"
+		" alias_method :mkxp3ds_orig_load, :load\n"
+		" def load(*a, &b)\n"
+		"  before = mkxp3ds_heap_kb\n"
+		"  r = mkxp3ds_orig_load(*a, &b)\n"
+		"  after = mkxp3ds_heap_kb\n"
+		"  if after - before > 256\n"
+		"   src = a[0].respond_to?(:path) ? a[0].path : (a[0].is_a?(String) ? \"chaine #{a[0].size} o\" : a[0].class.to_s)\n"
+		"   $stderr.puts \"[memoire] Marshal.load #{src} : +#{after - before} Ko (tas #{after / 1024} Mo) depuis #{caller[0..1].join(' < ')}\"\n"
+		"  end\n"
+		"  r\n"
+		" end\n"
+		"end\n";
+	rb_eval_string_protect(memhook, &state);
+	if (state)
+		fprintf(stderr, "[memoire] hook Marshal.load impossible (%d)\n", state);
 
 	// Test : fichier sd:/3ds/mkxp-z-3ds/nogc -> ramasse-miettes Ruby désactivé.
 	if (access("/3ds/mkxp-z-3ds/nogc", F_OK) == 0) {
