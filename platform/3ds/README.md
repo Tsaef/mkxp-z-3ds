@@ -40,7 +40,7 @@ test), `--local chemin.3dsx`. Windows : autoriser Python dans le pare-feu (port 
 | 1 | Cross-compilation de Ruby (MRI 3.1) pour ARM11, `puts` depuis Ruby | validé sur New 3DS |
 | 2 | SDL2 3DS + zlib : lire et décompresser `Data/Scripts.rxdata` depuis la SD | validé (Pokémon Z : 262 scripts, 259 compilés en 9,3 s) |
 | 3a | Premier rendu citro2d : PNG du jeu → texture PICA200 (tuiles Morton), mise à l'échelle, alpha | validé (Pokémon Z) |
-| A | Vrai mkxp-z compilé pour 3DS (`Makefile.mkxp`), rendu et son neutres | compile (à tester sur console) |
+| A | Vrai mkxp-z (Ruby 1.8.7) sur 3DS, rendu et son neutres | validé : Pokémon Z atteint sa boucle principale |
 | B | Couche GL -> citro3d (`port/gl3ds.cpp`) : textures, FBO, shaders -> TEV | à faire |
 | 4 | Effets (ton, teinte, transitions) via combineurs TEV ou CPU | à faire |
 | 5 | Audio (OGG/WAV/MIDI), entrées, mise à l'échelle 640×480 → 400×240 | à faire |
