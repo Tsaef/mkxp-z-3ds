@@ -85,6 +85,12 @@ u32 __stacksize__ = 1024 * 1024;
 }
 
 RGSSThreadData *mkxp3ds_rtData = nullptr;
+#ifdef MKXPZ_LEGACY_RUBY
+extern "C" {
+extern char *ruby_sourcefile;
+extern int ruby_sourceline;
+}
+#endif
 
 // Lancé via 3dslink (tools/3ds-test.py) : le journal part sur le réseau vers le PC.
 static bool net_log = false;
@@ -121,6 +127,10 @@ static void on_cpu_exception(ERRF_ExceptionInfo *excep, CpuRegisters *regs)
 		}
 	}
 	fputs("\n", stderr);
+#ifdef MKXPZ_LEGACY_RUBY
+	// Dernière ligne Ruby exécutée (section de script du jeu).
+	fprintf(stderr, "ruby: %s:%d\n", ruby_sourcefile ? ruby_sourcefile : "?", ruby_sourceline);
+#endif
 	fflush(stderr);
 	for (;;)
 		svcSleepThread(1000000000LL);
@@ -197,6 +207,12 @@ extern "C" void mkxp3ds_ruby_post_init(void)
 		"end\n";
 	int state = 0;
 	rb_eval_string_protect(dump, &state);
+
+	// Test : fichier sd:/3ds/mkxp-z-3ds/nogc -> ramasse-miettes Ruby désactivé.
+	if (access("/3ds/mkxp-z-3ds/nogc", F_OK) == 0) {
+		rb_gc_disable();
+		fprintf(stderr, "[ruby] ramasse-miettes DESACTIVE (fichier nogc)\n");
+	}
 }
 
 // Exception C++ jamais attrapée : std::terminate() -> abort() sans message.
