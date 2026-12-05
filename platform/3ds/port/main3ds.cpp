@@ -21,6 +21,7 @@
 #include "binding.h"
 #include "config.h"
 #include "eventthread.h"
+#include "input/keybindings.h"
 #include "exception.h"
 #include "gl-fun.h"
 #include "sharedstate.h"
@@ -267,6 +268,9 @@ static bool run(int argc, char **argv)
 	EventThread ethread;
 	RGSSThreadData rtData(&ethread, argv[0], nullptr, nullptr, 60, 1, conf, nullptr);
 	mkxp3ds_rtData = &rtData;
+	// Liaisons boutons -> touches RGSS (keybindings.mkxl ou valeurs par défaut).
+	// Sans ce message, Input n'a aucune liaison : aucun bouton n'est jamais enfoncé.
+	rtData.bindingUpdateMsg.post(loadBindings(conf));
 
 	printf("Initialisation de mkxp-z...\n");
 	step("SharedState::initInstance");
