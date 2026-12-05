@@ -239,18 +239,16 @@ extern "C" void mkxp3ds_ruby_post_init(void)
 
 	// Diagnostic des touches : montre comment le jeu lit les entrées (sections de
 	// scripts qui parlent de clavier/Input, et le source de PSystem_Controls).
+	// Diagnostic : source de la section de script en cause dans le dernier crash.
 	static const char dump[] =
 		"begin\n"
 		" path = 'Data/Scripts.rxdata'\n"
 		" (File.read('Game.ini') rescue '').each_line { |l| path = $1.strip.tr('\\\\', '/') if l =~ /^Scripts=(.*)/i }\n"
 		" File.open(path, 'rb') { |f| Marshal.load(f) }.each do |sec|\n"
-		"  name = sec[1].to_s; code = Zlib::Inflate.inflate(sec[2]) rescue next\n"
-		"  hits = %w(GetAsyncKeyState GetKeyState GetKeyboardState pressex triggerex Input.update getstate RAW_KEY).select { |k| code.include?(k) }\n"
-		"  $stderr.puts \"[scripts] #{name} : #{hits.join(' ')}\" unless hits.empty?\n"
-		"  if name =~ /Controls/i\n"
-		"   $stderr.puts \"[scripts] ===== #{name} =====\"\n"
-		"   code.each_line { |l| $stderr.puts '| ' + l.chomp }\n"
-		"  end\n"
+		"  next unless sec[1].to_s =~ /Anticriticos/i\n"
+		"  code = Zlib::Inflate.inflate(sec[2])\n"
+		"  $stderr.puts \"[scripts] ===== #{sec[1]} =====\"\n"
+		"  n = 0; code.each_line { |l| n += 1; $stderr.puts('%3d| %s' % [n, l.chomp]) if n <= 90 }\n"
 		" end\n"
 		"rescue Exception => e\n"
 		" $stderr.puts \"[scripts] diagnostic impossible : #{e.class} #{e.message}\"\n"
@@ -262,6 +260,8 @@ extern "C" void mkxp3ds_ruby_post_init(void)
 	if (access("/3ds/mkxp-z-3ds/nogc", F_OK) == 0) {
 		rb_gc_disable();
 		fprintf(stderr, "[ruby] ramasse-miettes DESACTIVE (fichier nogc)\n");
+	} else {
+		fprintf(stderr, "[ruby] ramasse-miettes actif (pas de fichier sd:/3ds/mkxp-z-3ds/nogc)\n");
 	}
 }
 
