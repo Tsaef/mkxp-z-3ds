@@ -14,11 +14,17 @@ Côté 3DS : ouvrir le Homebrew Launcher et appuyer sur Y (« netloader »).
 Prérequis côté PC : Python 3.8+, GitHub CLI (`gh auth login` fait une fois).
 Aucune autre dépendance (3dslink est réimplémenté ici).
 
+Mode .cia (--cia, plus de mémoire : 178 Mo sur New 3DS) : le .cia est envoyé à
+FBI (« Remote Install » > « Receive URLs over the network »), puis on lance
+« mkxp-z 3DS » depuis le menu HOME ; l'appli retrouve le PC toute seule pour le
+journal. Pour relancer sans réinstaller : --cia --no-install.
+
 Exemples :
   python 3ds-test.py                     # dernier build, 3DS trouvée automatiquement
   python 3ds-test.py --ip 192.168.1.42   # si la détection automatique échoue
   python 3ds-test.py --push-log          # + publication du journal pour Claude
   python 3ds-test.py --file mkxp-z-3ds.3dsx   # appli de test au lieu du jeu
+  python 3ds-test.py --cia --ip 192.168.1.42 --push-log   # version .cia via FBI
 """
 
 import argparse
@@ -29,6 +35,9 @@ import os
 import pathlib
 import shutil
 import socket
+import http.server
+import threading
+import urllib.parse
 import struct
 import subprocess
 import sys
@@ -163,6 +172,84 @@ def send_3dsx(ip, path):
     print("Lancé sur la 3DS.")
 
 
+# --- 2 bis. Installation d'un .cia avec FBI -------------------------------------
+
+FBI_PORT = 5000
+HTTP_PORT = 8080
+DISCOVERY_PORT = 17492
+
+
+def local_ip_towards(ip):
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        s.connect((ip, 9))
+        return s.getsockname()[0]
+    finally:
+        s.close()
+
+
+def install_cia(ip, path):
+    """Protocole de FBI (servefiles.py) : on envoie l'URL du .cia sur le port 5000,
+    FBI le télécharge depuis notre petit serveur HTTP puis ferme la connexion."""
+    directory = str(path.parent)
+
+    class Handler(http.server.SimpleHTTPRequestHandler):
+        def __init__(self, *a, **k):
+            super().__init__(*a, directory=directory, **k)
+
+        def log_message(self, *a):
+            pass
+
+    http.server.ThreadingHTTPServer.allow_reuse_address = True
+    httpd = http.server.ThreadingHTTPServer(("", HTTP_PORT), Handler)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    host = local_ip_towards(ip)
+    url = f"http://{host}:{HTTP_PORT}/{urllib.parse.quote(path.name)}"
+    print(f"Installation de {path.name} ({path.stat().st_size // 1024} Ko) par FBI depuis {url}")
+    print("  (sur la 3DS : FBI > Remote Install > Receive URLs over the network)")
+    try:
+        last = None
+        for i in range(10):
+            try:
+                s = socket.create_connection((ip, FBI_PORT), timeout=3)
+                break
+            except OSError as e:
+                last = e
+                print(f"  FBI pas encore prêt ({i + 1}/10)...")
+                time.sleep(1.5)
+        else:
+            raise last
+        with s:
+            payload = url.encode("ascii")
+            s.sendall(struct.pack("!L", len(payload)) + payload)
+            s.settimeout(600)
+            print("  Téléchargement et installation en cours (valider sur la 3DS si FBI demande)...")
+            try:
+                s.recv(1)
+            except socket.timeout:
+                pass
+        print("Installé. Lance « mkxp-z 3DS » depuis le menu HOME.")
+    finally:
+        httpd.shutdown()
+
+
+def answer_discovery(stop):
+    """Répond « mkxp3ds! » à la diffusion « mkxp3ds? » de l'appli (.cia), qui
+    apprend ainsi l'adresse du PC pour lui envoyer son journal."""
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    s.bind(("", DISCOVERY_PORT))
+    s.settimeout(0.5)
+    while not stop.is_set():
+        try:
+            data, addr = s.recvfrom(64)
+        except socket.timeout:
+            continue
+        if data.startswith(b"mkxp3ds?"):
+            s.sendto(b"mkxp3ds!", addr)
+    s.close()
+
+
 # --- 3. Réception du journal ---------------------------------------------------
 
 def open_log_server():
@@ -221,8 +308,17 @@ def main():
     ap.add_argument("--run", type=int, help="ID d'un run CI précis (défaut : le dernier réussi)")
     ap.add_argument("--local", help="envoyer ce .3dsx local au lieu de télécharger")
     ap.add_argument("--push-log", action="store_true", help="publier le journal sur la branche 3ds-logs")
-    ap.add_argument("--wait", type=int, default=60, help="secondes d'attente de la connexion de l'appli")
+    ap.add_argument("--wait", type=int, default=None, help="secondes d'attente de la connexion de l'appli")
+    ap.add_argument("--cia", action="store_true", help="installer la version .cia avec FBI (178 Mo)")
+    ap.add_argument("--no-install", action="store_true", help="avec --cia : ne pas réinstaller, attendre le journal")
     args = ap.parse_args()
+    if args.wait is None:
+        args.wait = 300 if args.cia else 60
+    if args.cia and args.file == "mkxp-z-3ds-game.3dsx":
+        args.file = "mkxp-z-3ds-game.cia"
+
+    if args.cia:
+        return main_cia(args)
 
     if args.local:
         path, sha = pathlib.Path(args.local), "local"
@@ -253,6 +349,37 @@ def main():
     finally:
         srv.close()
 
+
+
+def main_cia(args):
+    if args.local:
+        path, sha = pathlib.Path(args.local), "local"
+    else:
+        path, sha = download_latest(args.file, args.run)
+    if not args.ip and not args.no_install:
+        sys.exit("Avec --cia, indique l'IP de la 3DS (--ip, affichée par FBI).")
+
+    stop = threading.Event()
+    threading.Thread(target=answer_discovery, args=(stop,), daemon=True).start()
+    srv = open_log_server()
+    try:
+        if not args.no_install:
+            try:
+                install_cia(args.ip, path)
+            except OSError as e:
+                sys.exit(f"Impossible de joindre FBI sur {args.ip}:{FBI_PORT} : {e.strerror or e}.\n"
+                         "- FBI doit être ouvert sur « Remote Install > Receive URLs over the network ».")
+        else:
+            print("Lance « mkxp-z 3DS » depuis le menu HOME.")
+        stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
+        log_dir = HERE / "logs"
+        log_dir.mkdir(exist_ok=True)
+        log_path = log_dir / f"{stamp}-{sha}-cia.log"
+        if receive_log(srv, log_path, args.wait) and args.push_log:
+            push_log(log_path)
+    finally:
+        stop.set()
+        srv.close()
 
 if __name__ == "__main__":
     main()

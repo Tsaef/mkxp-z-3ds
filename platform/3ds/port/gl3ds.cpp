@@ -42,6 +42,7 @@ SHADER_SRC(simple_vert) SHADER_SRC(simpleColor_vert) SHADER_SRC(sprite_vert)
 SHADER_SRC(simpleMatrix_vert) SHADER_SRC(tilemap_vert) SHADER_SRC(minimal_vert)
 
 unsigned mkxp3ds_gl_draws = 0;
+unsigned mkxp3ds_gl_tex_lin_kb = 0, mkxp3ds_gl_tex_vram_kb = 0;
 
 namespace {
 
@@ -201,12 +202,23 @@ bool cpu_access(Tex &t)
 	return true;
 }
 
+// Libère la copie linéaire d'une texture VRAM (la mémoire linéaire est comptée).
+void cpu_release(Tex &t)
+{
+	if (t.mirror) {
+		linearFree(t.mirror);
+		t.mirror = nullptr;
+	}
+	t.mirror_valid = false;
+}
+
 // Après des écritures CPU : renvoie le contenu dans la texture (VRAM ou cache).
 void cpu_commit(Tex &t)
 {
 	if (t.vram) {
 		if (t.mirror)
 			dma_copy(t.mirror, t.tex.data, t.tex.size);
+		cpu_release(t);
 	} else {
 		C3D_TexFlush(&t.tex);
 	}
@@ -223,8 +235,10 @@ void tex_free(Tex &t)
 		C3D_RenderTargetDelete(t.rt);
 		t.rt = nullptr;
 	}
-	if (t.alloc)
+	if (t.alloc) {
+		(t.vram ? mkxp3ds_gl_tex_vram_kb : mkxp3ds_gl_tex_lin_kb) -= t.tex.size >> 10;
 		C3D_TexDelete(&t.tex);
+	}
 	t.alloc = false;
 	t.vram = false;
 }
@@ -252,6 +266,7 @@ bool tex_alloc(Tex &t, int w, int h, bool vram)
 	}
 	t.alloc = true;
 	t.vram = vram;
+	(vram ? mkxp3ds_gl_tex_vram_kb : mkxp3ds_gl_tex_lin_kb) += t.tex.size >> 10;
 	t.lw = w;
 	t.lh = h;
 	t.pw = pw;
@@ -273,6 +288,8 @@ bool tex_to_vram(Tex &t)
 		return false;
 	dma_copy(t.tex.data, fresh.data, t.tex.size);
 	C3D_TexDelete(&t.tex);
+	mkxp3ds_gl_tex_lin_kb -= t.tex.size >> 10;
+	mkxp3ds_gl_tex_vram_kb += t.tex.size >> 10;
 	t.tex = fresh;
 	t.vram = true;
 	C3D_TexSetFilter(&t.tex, t.magf, t.minf);
@@ -1105,6 +1122,10 @@ void draw_elements(GLenum mode, GLsizei count, GLenum type, uintptr_t offset)
 		for (size_t k = 0; k + 2 < tris.size(); k += 3)
 			cpu_triangle(*target, fp, tris[k], tris[k + 1], tris[k + 2]);
 		cpu_commit(*target);
+		if (fp.tex0 && fp.tex0 != target)
+			cpu_release(*fp.tex0);
+		if (fp.tex1 && fp.tex1 != target)
+			cpu_release(*fp.tex1);
 	}
 }
 
@@ -1230,6 +1251,7 @@ void APIENTRY ReadPixels(GLint x, GLint y, GLsizei w, GLsizei h, GLenum format, 
 				memcpy(d, rgba, 4);
 			}
 		}
+	cpu_release(*t);
 }
 
 void APIENTRY Enable(GLenum cap)

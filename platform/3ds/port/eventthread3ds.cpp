@@ -100,8 +100,11 @@ void EventThread::notifyFrame()
 		if (frames % 600 == 0)
 		{
 			extern unsigned mkxp3ds_gl_draws;
-			fprintf(stderr, "[stats] Graphics.update=%u tas=%u/%u Mo lineaire libre=%u Mo dessins=%u\n",
-			        frames, used_mb, heap_mb, lin_mb, mkxp3ds_gl_draws);
+			extern unsigned mkxp3ds_gl_tex_lin_kb, mkxp3ds_gl_tex_vram_kb;
+			fprintf(stderr, "[stats] Graphics.update=%u tas=%u/%u Mo lineaire libre=%u Mo dessins=%u "
+			        "textures lineaire=%u Ko VRAM=%u Ko\n",
+			        frames, used_mb, heap_mb, lin_mb, mkxp3ds_gl_draws, mkxp3ds_gl_tex_lin_kb,
+			        mkxp3ds_gl_tex_vram_kb);
 		}
 		fflush(stdout);
 	}

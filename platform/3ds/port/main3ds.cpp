@@ -10,6 +10,9 @@
 #include <stdlib.h>
 #include <sys/stat.h>
 #include <unistd.h>
+#include <poll.h>
+#include <arpa/inet.h>
+#include <sys/socket.h>
 #include <string.h>
 #include <string>
 
@@ -84,11 +87,11 @@ extern "C" {
 u32 __stacksize__ = 1024 * 1024;
 }
 
-// Répartition de la mémoire de l'appli : par défaut ~32 Mo de mémoire linéaire
-// (textures, GPU) et le reste en tas (Ruby, mkxp). Les textures n'en utilisent
-// qu'une petite partie pour l'instant : on en rend 8 Mo au tas.
+// Répartition de la mémoire de l'appli : 32 Mo de mémoire linéaire (textures,
+// GPU), le reste en tas (Ruby, mkxp) : ~146 Mo avec la version .cia (178 Mo sur
+// New 3DS), ~86 Mo en .3dsx lancé par le Homebrew Launcher.
 extern "C" u32 __ctru_linear_heap_size;
-u32 __ctru_linear_heap_size = 24 * 1024 * 1024;
+u32 __ctru_linear_heap_size = 32 * 1024 * 1024;
 
 RGSSThreadData *mkxp3ds_rtData = nullptr;
 #ifdef MKXPZ_LEGACY_RUBY
@@ -445,6 +448,35 @@ static bool run(int argc, char **argv)
 	return true;
 }
 
+// Version .cia : cherche le PC qui attend le journal (3ds-test.py --cia), qui
+// répond à « mkxp3ds? » envoyé en diffusion sur le port UDP 17492.
+static void find_log_host()
+{
+	int fd = socket(AF_INET, SOCK_DGRAM, 0);
+	if (fd < 0)
+		return;
+	int yes = 1;
+	setsockopt(fd, SOL_SOCKET, SO_BROADCAST, &yes, sizeof yes);
+	struct sockaddr_in bc = {};
+	bc.sin_family = AF_INET;
+	bc.sin_port = htons(17492);
+	bc.sin_addr.s_addr = htonl(INADDR_BROADCAST);
+	printf("Recherche du PC (journal)...\n");
+	for (int i = 0; i < 12 && !__3dslink_host.s_addr; i++) {
+		sendto(fd, "mkxp3ds?", 8, 0, (struct sockaddr *)&bc, sizeof bc);
+		struct pollfd pfd = { fd, POLLIN, 0 };
+		if (poll(&pfd, 1, 250) > 0) {
+			char buf[16];
+			struct sockaddr_in from;
+			socklen_t len = sizeof from;
+			int n = recvfrom(fd, buf, sizeof buf, 0, (struct sockaddr *)&from, &len);
+			if (n >= 8 && !memcmp(buf, "mkxp3ds!", 8))
+				__3dslink_host = from.sin_addr;
+		}
+	}
+	close(fd);
+}
+
 int main(int argc, char **argv)
 {
 	gfxInitDefault();
@@ -458,15 +490,21 @@ int main(int argc, char **argv)
 	printf("mkxp-z-3ds [%s] (%s)\n\n", BUILD_ID, isNew3DS ? "New 3DS" : "Old 3DS");
 
 	mkdir(BASE_DIR, 0777);
-	if (__3dslink_host.s_addr) {
-		// Lancé par 3dslink : stderr (le journal) est redirigé vers le PC.
+	{
+		// Journal sur le réseau vers le PC (tools/3ds-test.py) :
+		// - lancé par 3dslink (.3dsx) : l'adresse du PC est connue ;
+		// - installé en .cia : on demande au PC de se signaler (diffusion UDP).
 		u32 *soc_buf = (u32 *)memalign(0x1000, 0x100000);
-		if (soc_buf && R_SUCCEEDED(socInit(soc_buf, 0x100000)) && link3dsConnectToHost(false, true) >= 0)
-			net_log = true;
+		if (soc_buf && R_SUCCEEDED(socInit(soc_buf, 0x100000))) {
+			if (!__3dslink_host.s_addr)
+				find_log_host();
+			if (__3dslink_host.s_addr && link3dsConnectToHost(false, true) >= 0)
+				net_log = true;
+		}
 	}
 	if (!net_log && freopen(LOG_PATH, "w", stderr))
 		setvbuf(stderr, NULL, _IONBF, 0);
-	printf("Journal : %s\n", net_log ? "envoye au PC (3dslink)" : "sd:" LOG_PATH);
+	printf("Journal : %s\n", net_log ? "envoye au PC" : "sd:" LOG_PATH);
 	fprintf(stderr, "mkxp-z-3ds %s\n", BUILD_ID);
 	std::set_terminate(on_terminate);
 	threadOnException(on_cpu_exception, exc_stack + sizeof(exc_stack), WRITE_DATA_TO_HANDLER_STACK);

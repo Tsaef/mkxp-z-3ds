@@ -23,7 +23,7 @@ jobs:
                     m=$(tail -15 /tmp/step.log); m="${m//'%'/'%25'}"; m="${m//$'\n'/'%0A'}"
                     echo "::error title=$1 a échoué::$m"; return 1; }
           retry apt-get update -q
-          retry apt-get install -y -q --no-install-recommends ruby autoconf automake bison git ca-certificates cmake
+          retry apt-get install -y -q --no-install-recommends ruby autoconf automake bison git ca-certificates cmake curl unzip
           # pkg.devkitpro.org renvoie parfois 403 aux runners GitHub : on n'installe
           # que ce qui manque à l'image Docker.
           echo "::warning title=paquets installés::$(dkp-pacman -Q | awk '{print $1}' | grep -E '^(3ds-|citro|libctru)' | tr '\n' ' ')"
@@ -96,6 +96,32 @@ jobs:
           set -o pipefail
           make -C platform/3ds -f Makefile.mkxp -k -j"$(nproc)" 2>&1 | tee "$GITHUB_WORKSPACE/mkxp.log"
 
+      # Version .cia (installable avec FBI) : jusqu'à 178 Mo de mémoire sur New 3DS
+      # (cia/app.rsf : SystemModeExt 178MB, 804 MHz, cache L2), contre ~124 Mo
+      # pour un .3dsx lancé par le Homebrew Launcher.
+      - name: Build .cia
+        id: cia
+        if: steps.mkxp.outcome == 'success'
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -o pipefail
+          curl -fsSL -o /tmp/makerom.zip https://github.com/3DSGuy/Project_CTR/releases/download/makerom-v0.18.4/makerom-v0.18.4-ubuntu_x86_64.zip
+          unzip -o -q /tmp/makerom.zip -d /tmp/makerom && chmod +x /tmp/makerom/makerom
+          cd platform/3ds
+          /tmp/makerom/makerom -f cia -o mkxp-z-3ds-game.cia -target t -exefslogo \
+            -elf build/mkxp/mkxp-z-3ds-game.elf -rsf cia/app.rsf \
+            -icon build/mkxp/mkxp-z-3ds-game.smdh 2>&1 | tee "$GITHUB_WORKSPACE/cia.log"
+          ls -la mkxp-z-3ds-game.cia
+
+      - name: Report .cia
+        if: steps.cia.outcome == 'failure'
+        shell: bash
+        run: |
+          body=$(tail -30 "$GITHUB_WORKSPACE/cia.log" 2>/dev/null || echo "pas de cia.log")
+          body="${body//'%'/'%25'}"; body="${body//$'\n'/'%0A'}"
+          echo "::error title=cia.log::$body"
+
       - name: Report mkxp-z
         if: steps.mkxp.outcome == 'failure'
         shell: bash
@@ -143,4 +169,5 @@ jobs:
           path: |
             platform/3ds/mkxp-z-3ds.3dsx
             platform/3ds/mkxp-z-3ds-game.3dsx
-          if-no-files-found: error
+            platform/3ds/mkxp-z-3ds-game.cia
+          if-no-files-found: warn
