@@ -1,3 +1,4 @@
+#include <stdio.h>
 /*
  ** input.cpp
  **
@@ -1203,8 +1204,34 @@ void Input::recalcRepeat(unsigned int fps) {
     p->recalcRepeatTime(fps);
 }
 
+#ifdef __3DS__
+// Diagnostic 3DS : appels de Input.update et boutons demandés par le jeu.
+static unsigned mkxp3ds_in_updates, mkxp3ds_in_queries;
+static uint32_t mkxp3ds_in_qmask;
+#define MKXP3DS_QUERY(b) do { mkxp3ds_in_queries++; if ((b) > 0 && (b) < 32) mkxp3ds_in_qmask |= 1u << (b); } while (0)
+#else
+#define MKXP3DS_QUERY(b) do {} while (0)
+#endif
+
 void Input::update()
 {
+#ifdef __3DS__
+    {
+        uint32_t pm = 0;
+        for (int i = 1; i < 32; i++)
+            if (p->getStateCheck(i).pressed)
+                pm |= 1u << i;
+        static uint32_t last = ~0u;
+        mkxp3ds_in_updates++;
+        if (pm != last || mkxp3ds_in_updates % 600 == 0) {
+            fprintf(stderr, "[input] update %u enfonces=%08lx questions=%u boutons demandes=%08lx\n",
+                    mkxp3ds_in_updates, (unsigned long)pm, mkxp3ds_in_queries, (unsigned long)mkxp3ds_in_qmask);
+            last = pm;
+            mkxp3ds_in_queries = 0;
+            mkxp3ds_in_qmask = 0;
+        }
+    }
+#endif
     shState->checkShutdown();
     p->checkBindingChange(shState->rtData());
     
@@ -1286,16 +1313,19 @@ std::vector<std::string> Input::getBindings(ButtonCode code) {
 
 bool Input::isPressed(int button)
 {
+    MKXP3DS_QUERY(button);
     return p->getStateCheck(button).pressed;
 }
 
 bool Input::isTriggered(int button)
 {
+    MKXP3DS_QUERY(button);
     return p->getStateCheck(button).triggered;
 }
 
 bool Input::isRepeated(int button)
 {
+    MKXP3DS_QUERY(button);
     return p->getStateCheck(button).repeated;
 }
 
