@@ -240,17 +240,20 @@ extern "C" void mkxp3ds_ruby_post_init(void)
 
 	// Diagnostic des touches : montre comment le jeu lit les entrées (sections de
 	// scripts qui parlent de clavier/Input, et le source de PSystem_Controls).
-	// Diagnostic : source de la section de script en cause dans le dernier crash.
+	// Diagnostic : section Main (où la mémoire s'épuise) et plus gros fichiers de Data/.
 	static const char dump[] =
 		"begin\n"
 		" path = 'Data/Scripts.rxdata'\n"
 		" (File.read('Game.ini') rescue '').each_line { |l| path = $1.strip.tr('\\\\', '/') if l =~ /^Scripts=(.*)/i }\n"
 		" File.open(path, 'rb') { |f| Marshal.load(f) }.each do |sec|\n"
-		"  next unless sec[1].to_s =~ /Anticriticos/i\n"
+		"  next unless sec[1].to_s == 'Main'\n"
 		"  code = Zlib::Inflate.inflate(sec[2])\n"
 		"  $stderr.puts \"[scripts] ===== #{sec[1]} =====\"\n"
-		"  n = 0; code.each_line { |l| n += 1; $stderr.puts('%3d| %s' % [n, l.chomp]) if n <= 90 }\n"
+		"  n = 0; code.each_line { |l| n += 1; $stderr.puts('%3d| %s' % [n, l.chomp]) if n >= 40 && n <= 130 }\n"
 		" end\n"
+		" files = Dir['Data/*'].map { |f| [File.size(f), f] rescue [0, f] }.sort.reverse\n"
+		" $stderr.puts \"[data] #{files.size} fichiers, #{files.inject(0) { |t, x| t + x[0] } / 1024} Ko au total\"\n"
+		" files[0, 15].each { |sz, f| $stderr.puts \"[data] #{sz / 1024} Ko #{f}\" }\n"
 		"rescue Exception => e\n"
 		" $stderr.puts \"[scripts] diagnostic impossible : #{e.class} #{e.message}\"\n"
 		"end\n";
