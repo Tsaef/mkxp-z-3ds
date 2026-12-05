@@ -66,6 +66,10 @@ struct Tex {
 	GPU_TEXTURE_WRAP_PARAM wraps = GPU_CLAMP_TO_EDGE, wrapt = GPU_CLAMP_TO_EDGE;
 	C3D_RenderTarget *rt = nullptr;
 	bool gpu_used = false;  // utilisée par des commandes GPU pas encore exécutées
+	// Le CPU ne peut pas accéder à la VRAM : copie en mémoire linéaire, transférée
+	// par le DMA du GPU (GX_TextureCopy) dans un sens ou dans l'autre.
+	u32 *mirror = nullptr;
+	bool mirror_valid = false;
 };
 
 struct Buffer { std::vector<uint8_t> data; };
@@ -128,7 +132,7 @@ inline unsigned morton8(unsigned x, unsigned y)
 // Ligne mémoire 0 = haut de l'image (vérifié sur console au jalon 3a).
 inline u32 *texel(Tex &t, int col, int row)
 {
-	u32 *base = (u32 *)t.tex.data;
+	u32 *base = t.vram ? t.mirror : (u32 *)t.tex.data;
 	return base + ((row >> 3) * (t.pw >> 3) + (col >> 3)) * 64 + morton8(col & 7, row & 7);
 }
 
@@ -163,8 +167,56 @@ void gpu_finish()
 		kv.second.gpu_used = false;
 }
 
+// Copie brute de 'size' octets par le DMA du GPU (linéaire <-> VRAM).
+void dma_copy(const void *src, void *dst, u32 size)
+{
+	GSPGPU_FlushDataCache(src, size);
+	C3D_SyncTextureCopy((u32 *)src, 0, (u32 *)dst, 0, size, GX_TRANSFER_RAW_COPY(1));
+	GSPGPU_InvalidateDataCache(dst, size);
+}
+
+// Rend le contenu d'une texture lisible/modifiable par le CPU (via texel()).
+bool cpu_access(Tex &t)
+{
+	if (!t.alloc)
+		return false;
+	if (!t.vram)
+		return true;
+	if (!t.mirror) {
+		t.mirror = (u32 *)linearAlloc(t.tex.size);
+		if (!t.mirror) {
+			LOG("plus de memoire lineaire pour lire une texture VRAM\n");
+			return false;
+		}
+		t.mirror_valid = false;
+	}
+	if (!t.mirror_valid) {
+		if (t.gpu_used || in_frame)
+			gpu_finish();
+		dma_copy(t.tex.data, t.mirror, t.tex.size);
+		t.mirror_valid = true;
+	}
+	return true;
+}
+
+// Après des écritures CPU : renvoie le contenu dans la texture (VRAM ou cache).
+void cpu_commit(Tex &t)
+{
+	if (t.vram) {
+		if (t.mirror)
+			dma_copy(t.mirror, t.tex.data, t.tex.size);
+	} else {
+		C3D_TexFlush(&t.tex);
+	}
+}
+
 void tex_free(Tex &t)
 {
+	if (t.mirror) {
+		linearFree(t.mirror);
+		t.mirror = nullptr;
+	}
+	t.mirror_valid = false;
 	if (t.rt) {
 		C3D_RenderTargetDelete(t.rt);
 		t.rt = nullptr;
@@ -188,9 +240,14 @@ bool tex_alloc(Tex &t, int w, int h, bool vram)
 		LOG("texture %dx%d (%s) : plus de memoire\n", pw, ph, vram ? "VRAM" : "lineaire");
 		return false;
 	}
-	memset(t.tex.data, 0, t.tex.size);
-	if (!vram)
+	if (vram) {
+		GX_MemoryFill((u32 *)t.tex.data, 0, (u32 *)((u8 *)t.tex.data + t.tex.size),
+		              GX_FILL_32BIT_DEPTH | GX_FILL_TRIGGER, NULL, 0, NULL, 0);
+		gspWaitForPSC0();
+	} else {
+		memset(t.tex.data, 0, t.tex.size);
 		C3D_TexFlush(&t.tex);
+	}
 	t.alloc = true;
 	t.vram = vram;
 	t.lw = w;
@@ -212,7 +269,7 @@ bool tex_to_vram(Tex &t)
 	C3D_Tex fresh;
 	if (!C3D_TexInitVRAM(&fresh, t.pw, t.ph, GPU_RGBA8))
 		return false;
-	memcpy(fresh.data, t.tex.data, t.tex.size);
+	dma_copy(t.tex.data, fresh.data, t.tex.size);
 	C3D_TexDelete(&t.tex);
 	t.tex = fresh;
 	t.vram = true;
@@ -343,8 +400,8 @@ void clip_poly(std::vector<Vtx> &poly, float x0, float y0, float x1, float y1)
 
 inline void sample(Tex *t, float u, float v, float out[4])
 {
-	if (!t) {
-		out[0] = out[1] = out[2] = out[3] = 1;
+	if (!t || (t->vram && !t->mirror_valid)) {
+		out[0] = out[1] = out[2] = out[3] = t ? 0 : 1;
 		return;
 	}
 	int x = (int)floorf(u), y = (int)floorf(v);
@@ -664,6 +721,7 @@ void gpu_draw(bool screen, Tex *target, const FragParams &fp, const std::vector<
 		else
 			C3D_SetViewport(0, 0, target->ph, target->pw);
 		target->gpu_used = true;
+		target->mirror_valid = false;
 	}
 
 	tev_setup(fp);
@@ -736,6 +794,10 @@ void selftest_orientation()
 	C3D_FrameBegin(0);
 	C3D_FrameEnd(0);
 
+	if (!cpu_access(t)) {
+		tex_free(t);
+		return;
+	}
 	float cx[3] = { 0 }, cy[3] = { 0 };
 	int n[3] = { 0 };
 	for (int y = 0; y < 64; y++)
@@ -1035,9 +1097,11 @@ void draw_elements(GLenum mode, GLsizei count, GLenum type, uintptr_t offset)
 		bool pending = target->gpu_used || (fp.tex0 && fp.tex0->gpu_used) || (fp.tex1 && fp.tex1->gpu_used);
 		if (pending)
 			gpu_finish();
+		if (!cpu_access(*target) || (fp.tex0 && !cpu_access(*fp.tex0)) || (fp.tex1 && !cpu_access(*fp.tex1)))
+			return;
 		for (size_t k = 0; k + 2 < tris.size(); k += 3)
 			cpu_triangle(*target, fp, tris[k], tris[k + 1], tris[k + 2]);
-		C3D_TexFlush(&target->tex);
+		cpu_commit(*target);
 	}
 }
 
@@ -1146,8 +1210,8 @@ void APIENTRY ReadPixels(GLint x, GLint y, GLsizei w, GLsizei h, GLenum format, 
 		return;
 	if (t->gpu_used || in_frame)
 		gpu_finish();
-	if (!t->vram)
-		GSPGPU_InvalidateDataCache(t->tex.data, t->tex.size);
+	if (!cpu_access(*t))
+		return;
 	uint8_t *out = (uint8_t *)pixels;
 	for (int r = 0; r < h; r++)
 		for (int c = 0; c < w; c++) {
@@ -1207,6 +1271,8 @@ void upload(Tex &t, int x, int y, int w, int h, GLenum format, const uint8_t *da
 {
 	if (t.gpu_used)
 		gpu_finish();
+	if (!cpu_access(t))
+		return;
 	int stride = (unpack_row_length > 0 ? unpack_row_length : w) * 4;
 	bool bgra = format == GL_BGRA_EXT;
 	for (int r = 0; r < h; r++) {
@@ -1223,7 +1289,7 @@ void upload(Tex &t, int x, int y, int w, int h, GLenum format, const uint8_t *da
 			*texel(t, col, row) = pack_rgba(px);
 		}
 	}
-	C3D_TexFlush(&t.tex);
+	cpu_commit(t);
 }
 
 void APIENTRY TexImage2D(GLenum, GLint, GLint, GLsizei w, GLsizei h, GLint, GLenum format, GLenum,
@@ -1240,8 +1306,10 @@ void APIENTRY TexImage2D(GLenum, GLint, GLint, GLsizei w, GLsizei h, GLint, GLen
 	} else if (!data) {
 		if (t.gpu_used)
 			gpu_finish();
-		memset(t.tex.data, 0, t.tex.size);
-		C3D_TexFlush(&t.tex);
+		if (cpu_access(t)) {
+			memset(t.vram ? (void *)t.mirror : t.tex.data, 0, t.tex.size);
+			cpu_commit(t);
+		}
 	}
 	if (data)
 		upload(t, 0, 0, w, h, format, (const uint8_t *)data);
