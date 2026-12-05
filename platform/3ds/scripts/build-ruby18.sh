@@ -27,6 +27,15 @@ if ! grep -q MKXP3DS_HEAP_CAP "$SRC/gc.c"; then
   grep -q MKXP3DS_HEAP_CAP "$SRC/gc.c" || { echo "patch gc.c impossible" >&2; exit 1; }
 fi
 
+# Marshal.load depuis un fichier (gros fichiers de données lus sans tout charger
+# en mémoire) : lecture octet par octet en C (rb_io_getc) plutôt qu'un appel de
+# méthode Ruby "getc" par octet.
+if ! grep -q MKXP3DS_FAST_GETC "$SRC/marshal.c"; then
+  sed -i 's|^static ID s_getc, s_read, s_write, s_binmode;|&\nVALUE rb_io_getc _((VALUE)); /* MKXP3DS_FAST_GETC */|' "$SRC/marshal.c"
+  sed -i 's|^\tVALUE v = rb_funcall2(src, s_getc, 0, 0);|\tVALUE v = TYPE(src) == T_FILE ? rb_io_getc(src) : rb_funcall2(src, s_getc, 0, 0);|' "$SRC/marshal.c"
+  grep -q 'T_FILE ? rb_io_getc' "$SRC/marshal.c" || { echo "patch marshal.c impossible" >&2; exit 1; }
+fi
+
 ARCH="-march=armv6k -mtune=mpcore -mfloat-abi=hard -mtp=soft"
 # Code C des années 2000 : GCC 14+ refuse par défaut les déclarations implicites.
 CFLAGS_3DS="$ARCH -O2 -g -std=gnu89 -fpermissive -fno-strict-aliasing -mword-relocations \

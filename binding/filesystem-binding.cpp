@@ -19,6 +19,7 @@
  ** along with mkxp.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include <sys/stat.h>
 #include "src/config.h"
 
 #include "binding-util.h"
@@ -163,6 +164,24 @@ VALUE
 kernelLoadDataInt(const char *filename, bool rubyExc, bool raw) {
     //rb_gc_start();
     
+#ifdef __3DS__
+    // Gros fichiers de données (PkmnAnimations.rxdata : 12 Mo) : Marshal.load lit
+    // directement le fichier de la carte SD au lieu de le copier d'abord en
+    // entier dans une chaîne (mémoire limitée de la console).
+    if (!raw) {
+        struct stat st;
+        if (stat(filename, &st) == 0 && st.st_size >= 2 * 1024 * 1024) {
+            fprintf(stderr, "[load_data] %s (%ld Ko) lu en flux\n", filename, (long)(st.st_size >> 10));
+            rb_gc_start();
+            VALUE args[] = { rb_str_new2(filename), rb_str_new2("rb") };
+            VALUE io = rb_funcall2(rb_cFile, rb_intern("open"), 2, args);
+            VALUE marsh = rb_const_get(rb_cObject, rb_intern("Marshal"));
+            VALUE result = rb_funcall2(marsh, rb_intern("load"), 1, &io);
+            rb_funcall2(io, rb_intern("close"), 0, NULL);
+            return result;
+        }
+    }
+#endif
     VALUE port = fileIntForPath(filename, rubyExc);
     VALUE result;
     if (!raw) {
