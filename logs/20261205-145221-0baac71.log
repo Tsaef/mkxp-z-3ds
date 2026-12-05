@@ -1,0 +1,40 @@
+mkxp-z-3ds 0baac71
+dossier du jeu : /3ds/mkxp-z-3ds/game
+[etape] SDL_Init
+[etape] Config::read (mkxp.json, Game.ini)
+[etape] IMG_Init / TTF_Init
+[etape] initGLFunctions
+[etape] SharedState::initInstance
+Failed to load . Midi playback is disabled. 
+Primary font not found: Arial 
+[etape] scriptBinding->execute
+080:PokeBattle_Battler:1336: warning: found = in conditional, should be ==
+168:PSystem_Controls:14: warning: already initialized constant DOWN
+168:PSystem_Controls:15: warning: already initialized constant LEFT
+168:PSystem_Controls:16: warning: already initialized constant RIGHT
+168:PSystem_Controls:17: warning: already initialized constant UP
+168:PSystem_Controls:18: warning: already initialized constant A
+168:PSystem_Controls:19: warning: already initialized constant B
+168:PSystem_Controls:20: warning: already initialized constant C
+168:PSystem_Controls:21: warning: already initialized constant X
+168:PSystem_Controls:22: warning: already initialized constant Y
+168:PSystem_Controls:23: warning: already initialized constant Z
+168:PSystem_Controls:24: warning: already initialized constant L
+168:PSystem_Controls:25: warning: already initialized constant R
+168:PSystem_Controls:26: warning: already initialized constant SHIFT
+168:PSystem_Controls:27: warning: already initialized constant CTRL
+168:PSystem_Controls:28: warning: already initialized constant ALT
+168:PSystem_Controls:29: warning: already initialized constant F5
+168:PSystem_Controls:30: warning: already initialized constant F6
+168:PSystem_Controls:31: warning: already initialized constant F7
+168:PSystem_Controls:32: warning: already initialized constant F8
+168:PSystem_Controls:33: warning: already initialized constant F9
+[Win32API factice] shell32.dll!SHGetKnownFolderPath
+[Win32API factice] ole32.dll!CoTaskMemFree
+[Win32API factice] kernel32!GetCurrentThreadId
+[Win32API factice] user32!FindWindowEx
+004:Win32API:29:in `pbFindRgssWindow': Can't find RGSS player window (RuntimeError)
+	from 004:Win32API:83:in `restoreScreen'
+	from 028:Sprite_Resizer:109:in `pbConfigureWindowedScreen'
+	from 028:Sprite_Resizer:25:in `pbSetResizeFactor'
+	from 170:PSystem_System:100:in `pbSetUpSystem' 
