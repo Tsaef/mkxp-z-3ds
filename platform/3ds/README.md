@@ -19,6 +19,19 @@ Le jeu à tester va dans `sd:/3ds/mkxp-z-3ds/game/` (au minimum `Game.ini` et `D
 
 SDL2 est compilé depuis les sources (`scripts/build-sdl2.sh`) : devkitPro ne fournit que SDL 1.2.
 
+## Tester en une commande (3dslink)
+
+`tools/3ds-test.py` télécharge le dernier build CI, l'envoie à la 3DS, la lance et
+affiche le journal en direct (aussi enregistré dans `tools/logs/`).
+
+1. Une fois : installer [GitHub CLI](https://cli.github.com) et faire `gh auth login`.
+2. Sur la 3DS : ouvrir le Homebrew Launcher et appuyer sur **Y** (netloader).
+3. Sur le PC : `python platform/3ds/tools/3ds-test.py --push-log`
+
+`--push-log` publie le journal sur la branche `3ds-logs` (lisible par Claude).
+Options : `--ip` (si la 3DS n'est pas détectée), `--file mkxp-z-3ds.3dsx` (appli de
+test), `--local chemin.3dsx`. Windows : autoriser Python dans le pare-feu (port 17491).
+
 ## Feuille de route
 
 | Jalon | Objectif | État |

@@ -3,6 +3,9 @@
 // principal, et EventThread::notifyFrame lit les touches à chaque Graphics.update.
 
 #include <3ds.h>
+#include <3ds/3dslink.h>
+#include <netinet/in.h>
+#include <malloc.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <sys/stat.h>
@@ -82,6 +85,9 @@ u32 __stacksize__ = 1024 * 1024;
 
 RGSSThreadData *mkxp3ds_rtData = nullptr;
 
+// Lancé via 3dslink (tools/3ds-test.py) : le journal part sur le réseau vers le PC.
+static bool net_log = false;
+
 // Étapes du démarrage, écrites dans log.txt au fur et à mesure (fichier non bufferisé).
 static void step(const char *what)
 {
@@ -135,8 +141,8 @@ extern "C" void __real_abort(void);
 extern "C" void __wrap_abort(void)
 {
 	fflush(stderr);
-	printf("\n\x1b[31mPlantage.\x1b[0m Rapport : sd:" LOG_PATH "\n");
-	if (FILE *log = fopen(LOG_PATH, "r")) {
+	printf("\n\x1b[31mPlantage.\x1b[0m Rapport : %s\n", net_log ? "envoye au PC" : "sd:" LOG_PATH);
+	if (FILE *log = net_log ? nullptr : fopen(LOG_PATH, "r")) {
 		char line[128];
 		for (int i = 0; i < 8 && fgets(line, sizeof line, log); i++)
 			printf("%s", line);
@@ -255,8 +261,15 @@ int main(int argc, char **argv)
 	printf("mkxp-z-3ds [%s] (%s)\n\n", BUILD_ID, isNew3DS ? "New 3DS" : "Old 3DS");
 
 	mkdir(BASE_DIR, 0777);
-	if (freopen(LOG_PATH, "w", stderr))
+	if (__3dslink_host.s_addr) {
+		// Lancé par 3dslink : stderr (le journal) est redirigé vers le PC.
+		u32 *soc_buf = (u32 *)memalign(0x1000, 0x100000);
+		if (soc_buf && R_SUCCEEDED(socInit(soc_buf, 0x100000)) && link3dsConnectToHost(false, true) >= 0)
+			net_log = true;
+	}
+	if (!net_log && freopen(LOG_PATH, "w", stderr))
 		setvbuf(stderr, NULL, _IONBF, 0);
+	printf("Journal : %s\n", net_log ? "envoye au PC (3dslink)" : "sd:" LOG_PATH);
 	fprintf(stderr, "mkxp-z-3ds %s\n", BUILD_ID);
 	std::set_terminate(on_terminate);
 	threadOnException(on_cpu_exception, exc_stack + sizeof(exc_stack), WRITE_DATA_TO_HANDLER_STACK);
