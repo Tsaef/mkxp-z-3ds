@@ -488,6 +488,10 @@ static bool run(int argc, char **argv)
 	ruby_init_stack(&stack_top);
 #endif
 	step("SDL_Init");
+	// SDL (et stb_image, qui décode les PNG) doit passer par nos malloc/free, qui
+	// débordent en mémoire linéaire quand le tas de 96 Mo est plein : certains
+	// tilesets font 30 Mo une fois décodés.
+	SDL_SetMemoryFunctions(__wrap_malloc, __wrap_calloc, __wrap_realloc, __wrap_free);
 	SDL_SetMainReady();
 	if (SDL_Init(SDL_INIT_TIMER | SDL_INIT_JOYSTICK | SDL_INIT_GAMECONTROLLER | SDL_INIT_EVENTS) < 0)
 		return fail("SDL_Init", SDL_GetError());
