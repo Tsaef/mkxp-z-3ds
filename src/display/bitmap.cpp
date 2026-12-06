@@ -555,6 +555,11 @@ struct BitmapOpenHandler : FileSystem::OpenHandler
                 return false;
             }
         } else {
+#ifdef __3DS__
+            if (IMG_isPNG(&ops) && (surface = mkxp3ds_load_png(&ops)))
+                SDL_RWclose(&ops); // comme IMG_LoadTyped_RW(..., freesrc=1)
+            if (!surface)
+#endif
             surface = IMG_LoadTyped_RW(&ops, 1, ext);
         }
         return (surface || gif);

@@ -24,6 +24,8 @@ void mkxp3ds_GL_SwapWindow(struct SDL_Window *window);
 char *mkxp3ds_GetBasePath(void);
 char *mkxp3ds_GetPrefPath(const char *org, const char *app);
 void mkxp3ds_ruby_post_init(void);
+struct SDL_RWops;
+struct SDL_Surface *mkxp3ds_load_png(struct SDL_RWops *ops);
 #ifdef __cplusplus
 }
 #endif
